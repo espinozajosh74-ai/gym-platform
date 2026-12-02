@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin — Billing — Apollo Gym</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0E14; --surface:#171B24; --surface-2:#1E2330; --border:#2A3040;
+  --text:#F5F6F8; --text-muted:#9AA3B2; --gold:#C6A15B; --navy:#1A2B4C;
+  --success:#5FCF9C; --danger:#F0A0A0;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif;}
+a{color:inherit; text-decoration:none;}
+.topbar{display:flex; justify-content:space-between; align-items:center; padding:24px 44px; border-bottom:1px solid var(--border);}
+.logo{font-weight:800; letter-spacing:3px; font-size:15px;}
+.who{display:flex; align-items:center; gap:16px; font-size:13.5px; color:var(--text-muted);}
+.who a{color:var(--gold); font-weight:700;}
+.main{padding:44px; max-width:1180px;}
+.backlink{color:var(--gold); font-weight:700; font-size:13px; display:inline-block; margin-bottom:16px;}
+h1{font-size:26px; font-weight:800; margin-bottom:8px;}
+.sub{color:var(--text-muted); font-size:14px; margin-bottom:24px;}
+.card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:8px 24px;}
+.card p{color:var(--text-muted); font-size:14px; line-height:1.6; margin-bottom:14px;}
+.pill{display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; font-size:11.5px; font-weight:700; background:rgba(154,163,178,.15); color:var(--text-muted); margin-bottom:18px;}
+.pill.live{background:rgba(46,125,91,.18); color:#5FCF9C;}
+table{width:100%; border-collapse:collapse;}
+th{text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); font-weight:700; padding:16px 0 12px; border-bottom:1px solid var(--border);}
+td{padding:16px 0; font-size:14px; border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+.status-tag{font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:999px;}
+.status-tag.succeeded{background:rgba(46,125,91,.18); color:#5FCF9C;}
+.status-tag.failed, .status-tag.requires_payment_method{background:rgba(178,59,59,.18); color:#F0A0A0;}
+.status-tag.processing, .status-tag.requires_action{background:rgba(198,161,91,.18); color:var(--gold);}
+.empty{color:var(--text-muted); font-size:14px; padding:24px 0;}
+
+#dashboard{display:none;}
+
+.section-title{font-size:14px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); font-weight:700; margin:36px 0 16px;}
+.section-title:first-child{margin-top:0;}
+
+.kpi-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:16px;}
+@media (max-width:1000px){ .kpi-grid{grid-template-columns:repeat(2,1fr);} }
+@media (max-width:560px){ .kpi-grid{grid-template-columns:1fr;} }
+.kpi-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px;}
+.kpi-label{font-size:11.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); font-weight:700; margin-bottom:8px;}
+.kpi-num{font-size:26px; font-weight:800; line-height:1.1;}
+.kpi-sub{font-size:12.5px; color:var(--text-muted); margin-top:6px;}
+.kpi-sub.up{color:var(--success);}
+.kpi-sub.down{color:var(--danger);}
+.kpi-sub.warn{color:var(--danger); font-weight:600;}
+
+.trend-card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px;}
+.trend-chart{display:flex; align-items:flex-end; gap:3px; height:120px; margin-top:8px;}
+.trend-bar{flex:1; background:var(--gold); border-radius:3px 3px 0 0; min-height:2px; opacity:.85;}
+.trend-bar:hover{opacity:1;}
+.trend-axis{display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted); margin-top:8px;}
+
+.cat-list{display:flex; flex-direction:column; gap:12px;}
+.cat-row{display:flex; align-items:center; gap:14px;}
+.cat-label{width:230px; font-size:13.5px; flex-shrink:0;}
+.cat-bar-track{flex:1; background:var(--surface-2); border-radius:999px; height:10px; overflow:hidden;}
+.cat-bar-fill{height:100%; border-radius:999px;}
+.cat-amount{width:110px; text-align:right; font-size:13.5px; font-weight:700; flex-shrink:0;}
+
+.stat-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+@media (max-width:900px){ .stat-grid{grid-template-columns:repeat(2,1fr);} }
+.stat-box{background:var(--surface-2); border-radius:10px; padding:14px 16px;}
+.stat-box .num{font-size:20px; font-weight:800;}
+.stat-box .label{font-size:11.5px; color:var(--text-muted); margin-top:2px;}
+
+.rec-list{display:flex; flex-direction:column; gap:12px;}
+.rec-card{background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--gold); border-radius:12px; padding:16px 20px;}
+.rec-card h4{font-size:14px; font-weight:700; margin-bottom:6px;}
+.rec-card p{color:var(--text-muted); font-size:13px; line-height:1.55; margin-bottom:0;}
+.rec-empty{color:var(--text-muted); font-size:13.5px;}
+.kpi-card.clickable{cursor:pointer; transition:border-color .15s;}
+.kpi-card.clickable:hover{border-color:var(--gold);}
+.kpi-hint{font-size:11.5px; color:var(--gold); font-weight:700; margin-top:8px;}
+.modal-bg{position:fixed; inset:0; background:rgba(5,7,11,.75); display:none; align-items:center; justify-content:center; z-index:50; padding:20px;}
+.modal-bg.show{display:flex;}
+.modal{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:26px 28px; max-width:860px; width:100%; max-height:85vh; overflow:auto;}
+.modal-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;}
+.modal-head h3{font-size:18px; font-weight:800;}
+.modal-close{background:none; border:1px solid var(--border); color:var(--text); border-radius:999px; padding:6px 14px; cursor:pointer; font:inherit; font-size:13px;}
+.err-text{color:var(--danger); font-size:13px;}
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="topbar">
+<div class="logo">APOLLO ADMIN</div>
+<div class="who"><span id="whoEmail">Loading…</span><a href="#" id="logoutLink">Log Out</a></div>
+</div>
+<div class="main">
+<a class="backlink" href="admin-dashboard.html">&larr; Dashboard</a>
+<h1>Billing</h1>
+<p class="sub">Revenue, recurring income, and session delivery — pulled live from Stripe and your Apollo account data.</p>
+
+<span class="pill" id="statusPill">Checking Stripe connection…</span>
+<div id="notConnected" style="display:none; padding-bottom:24px; max-width:640px;">
+<p>This site isn't wired up to Stripe yet — there's nothing to show here until API keys are configured. Full scope lives in <strong>Apollo_Stripe_QBO_Integration_Scope.docx</strong> in the project folder.</p>
+</div>
+
+<div id="dashboard">
+
+<div class="section-title">Key Metrics</div>
+<div class="kpi-grid" id="kpiGrid"></div>
+
+<div class="section-title">Revenue — Last 30 Days</div>
+<div class="trend-card">
+<div class="trend-chart" id="trendChart"></div>
+<div class="trend-axis"><span id="trendStart"></span><span id="trendEnd"></span></div>
+</div>
+
+<div class="section-title">Revenue by Product Line — This Month</div>
+<div class="card" style="padding:20px 24px;">
+<div class="cat-list" id="catList"></div>
+</div>
+
+<div class="section-title">Sessions Delivered — This Month</div>
+<div class="stat-grid" id="statGrid"></div>
+
+<div class="section-title">Recommended Actions</div>
+<div class="rec-list" id="recList"></div>
+
+<div class="section-title">Recent Transactions</div>
+<div class="card">
+<table id="txTable">
+<thead><tr><th>Date</th><th>Charged To</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead>
+<tbody id="rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+</table>
+</div>
+
+</div>
+</div>
+<div class="modal-bg" id="failedModal"><div class="modal">
+<div class="modal-head"><h3>Sessions that failed to bill</h3><button class="modal-close" id="failedClose" type="button">Close</button></div>
+<p class="sub" style="margin-bottom:14px;">This month's sessions that could not be charged, with the reason from the payment attempt.</p>
+<div id="failedBody"></div>
+</div></div>
+<script>
+document.addEventListener('click', function(e){
+var m = document.getElementById('failedModal');
+if (e.target === m || e.target.id === 'failedClose') m.classList.remove('show');
+});
+function fmtMoney(cents) {
+  return '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function escHtml(v) {
+return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtDate(ms) {
+  var d = new Date(ms);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+var CATEGORY_COLORS = {
+  voucher_package: '#C6A15B',
+  pay_as_you_go: '#B23B3B',
+  unlimited_membership: '#5FCF9C',
+  training_membership: '#6FA8DC',
+  cold_plunge_membership: '#8E7CC3',
+  cold_plunge_onetime: '#9AA3B2',
+  other: '#5A6270'
+};
+
+function renderKpis(summary) {
+  var rev = summary.revenue;
+  var mrr = summary.mrr;
+  var ops = summary.operations;
+
+  var pctVsLastMonth = rev.prevMonthSameDay > 0
+    ? Math.round(((rev.monthToDate - rev.prevMonthSameDay) / rev.prevMonthSameDay) * 100)
+    : null;
+
+  var cards = [];
+
+  cards.push({
+    label: 'Revenue Today',
+    num: fmtMoney(rev.today),
+    sub: 'Last 7 days: ' + fmtMoney(rev.last7Days)
+  });
+
+  cards.push({
+    label: 'Revenue This Month',
+    num: fmtMoney(rev.monthToDate),
+    sub: pctVsLastMonth === null ? ('Full last month: ' + fmtMoney(rev.prevMonthTotal)) :
+      (pctVsLastMonth >= 0 ? '+' + pctVsLastMonth + '% vs. same point last month' : pctVsLastMonth + '% vs. same point last month'),
+    subClass: pctVsLastMonth === null ? '' : (pctVsLastMonth >= 0 ? 'up' : 'down')
+  });
+
+  cards.push({
+    label: 'Recurring Revenue (MRR)',
+    num: fmtMoney(mrr.totalMrrCents),
+    sub: mrr.unlimitedTrainerCount + ' Unlimited · ' + mrr.trainingClientCount + ' Training · ' + mrr.coldPlungeClientCount + ' Cold Plunge'
+  });
+
+  cards.push({
+    label: 'Sessions Delivered',
+    num: String(ops.sessionsThisMonth.total),
+    sub: ops.sessionsThisMonth.paymentFailed > 0
+      ? ops.sessionsThisMonth.paymentFailed + ' failed to bill'
+      : 'This month, all trainers',
+    subClass: ops.sessionsThisMonth.paymentFailed > 0 ? 'warn' : '',
+onClick: ops.sessionsThisMonth.paymentFailed > 0 ? 'failed' : ''
+});
+
+  cards.push({
+    label: 'Active Trainers / Clients',
+    num: ops.activeTrainers + ' / ' + ops.activeClients,
+    sub: 'Trainers / Clients with active accounts'
+  });
+
+  cards.push({
+    label: 'Outstanding Voucher Sessions',
+    num: String(ops.outstandingVoucherSessions),
+    sub: 'Prepaid sessions owed, not yet delivered'
+  });
+
+  cards.push({
+    label: 'Payment Failures',
+    num: String(ops.paymentFailedAccounts),
+    sub: ops.paymentFailedAccounts > 0 ? 'Accounts need an updated payment method' : 'No accounts currently failing',
+    subClass: ops.paymentFailedAccounts > 0 ? 'warn' : ''
+  });
+
+  cards.push({
+    label: 'Memberships Lapsing',
+    num: String(ops.cancelingAtPeriodEnd),
+    sub: ops.cancelingAtPeriodEnd > 0 ? 'Set to cancel at period end' : 'Nothing set to lapse',
+    subClass: ops.cancelingAtPeriodEnd > 0 ? 'warn' : ''
+  });
+
+  document.getElementById('kpiGrid').innerHTML = cards.map(function(c){
+    return '<div class="kpi-card' + (c.onClick ? ' clickable' : '') + '"' + (c.onClick ? ' data-action="' + c.onClick + '"' : '') + '>' +
+      '<div class="kpi-label">' + c.label + '</div>' +
+      '<div class="kpi-num">' + c.num + '</div>' +
+      '<div class="kpi-sub ' + (c.subClass || '') + '">' + c.sub + '</div>' +
+(c.onClick ? '<div class="kpi-hint">Click to see which sessions &rarr;</div>' : '') +
+      '</div>';
+  }).join('');
+var failedCard = document.querySelector('.kpi-card[data-action="failed"]');
+if (failedCard) failedCard.addEventListener('click', openFailedSessions);
+}
+
+function escHtml2(v) {
+return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function openFailedSessions() {
+var modal = document.getElementById('failedModal');
+var body = document.getElementById('failedBody');
+modal.classList.add('show');
+body.innerHTML = '<p class="empty">Loading\u2026</p>';
+try {
+var now = new Date();
+var from = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+var res = await fetch('/api/admin/sessions?from=' + from + '&to=' + (Date.now() + 24 * 60 * 60 * 1000));
+var data = await res.json();
+if (!res.ok) throw new Error(data.error || 'Could not load sessions.');
+var failed = (data.sessions || []).filter(function(s){ return s.status === 'payment_failed'; }).sort(function(a, b){ return b.startTime - a.startTime; });
+if (!failed.length) { body.innerHTML = '<p class="empty">No failed sessions found this month.</p>'; return; }
+body.innerHTML = '<table><thead><tr><th>Session</th><th>Trainer</th><th>Client</th><th>Why it failed</th></tr></thead><tbody>' +
+failed.map(function(s){
+return '<tr><td>' + fmtDate(s.startTime) + '</td><td>' + escHtml2(s.trainerName || s.trainerEmail) + '</td><td>' + escHtml2(s.clientName || '\u2014') + '</td><td class="err-text">' + escHtml2(s.billingError || 'Payment failed') + '</td></tr>';
+}).join('') + '</tbody></table>';
+} catch (e) {
+body.innerHTML = '<p class="empty">' + escHtml2(e.message || 'Something went wrong.') + '</p>';
+}
+}
+
+function renderTrend(daily) {
+  var max = Math.max.apply(null, daily.map(function(d){ return d.amountCents; }).concat([1]));
+  document.getElementById('trendChart').innerHTML = daily.map(function(d){
+    var pct = Math.max(2, Math.round((d.amountCents / max) * 100));
+    return '<div class="trend-bar" style="height:' + pct + '%;" title="' + d.date + ': ' + fmtMoney(d.amountCents) + '"></div>';
+  }).join('');
+  document.getElementById('trendStart').textContent = daily.length ? daily[0].date : '';
+  document.getElementById('trendEnd').textContent = daily.length ? daily[daily.length - 1].date : '';
+}
+
+function renderCategories(categories, monthTotal) {
+  var el = document.getElementById('catList');
+  if (!categories.length) {
+    el.innerHTML = '<p class="empty" style="padding:0;">No revenue recorded yet this month.</p>';
+    return;
+  }
+  el.innerHTML = categories.map(function(c){
+    var pct = monthTotal > 0 ? Math.round((c.amountCents / monthTotal) * 100) : 0;
+    var color = CATEGORY_COLORS[c.category] || CATEGORY_COLORS.other;
+    return '<div class="cat-row">' +
+      '<div class="cat-label">' + c.label + '</div>' +
+      '<div class="cat-bar-track"><div class="cat-bar-fill" style="width:' + pct + '%; background:' + color + ';"></div></div>' +
+      '<div class="cat-amount">' + fmtMoney(c.amountCents) + ' <span style="color:var(--text-muted); font-weight:500;">(' + pct + '%)</span></div>' +
+      '</div>';
+  }).join('');
+}
+
+function renderSessionStats(s) {
+  var boxes = [
+    { num: s.total, label: 'Total Sessions' },
+    { num: s.voucherCovered, label: 'Voucher-Covered' },
+    { num: s.membershipCovered, label: 'Unlimited-Covered' },
+    { num: s.autoRepurchase, label: 'Auto-Repurchased' },
+    { num: s.overage, label: 'Pay-As-You-Go' },
+    { num: s.lateCancelBilled, label: 'Late Cancels (Billed)' },
+    { num: s.canceledNoCharge, label: 'Canceled — No Charge' },
+    { num: s.noShow, label: 'No-Shows' }
+  ];
+  document.getElementById('statGrid').innerHTML = boxes.map(function(b){
+    return '<div class="stat-box"><div class="num">' + b.num + '</div><div class="label">' + b.label + '</div></div>';
+  }).join('');
+}
+
+function renderRecommendations(recs) {
+  var el = document.getElementById('recList');
+  if (!recs || !recs.length) {
+    el.innerHTML = '<p class="rec-empty">Nothing actionable right now — check back as more billing activity comes in.</p>';
+    return;
+  }
+  el.innerHTML = recs.map(function(r){
+    return '<div class="rec-card"><h4>' + r.title + '</h4><p>' + r.detail + '</p></div>';
+  }).join('');
+}
+
+function renderTransactions(transactions) {
+  var rows = document.getElementById('rows');
+  if (!transactions || !transactions.length) {
+    document.getElementById('txTable').style.display = 'table';
+    rows.innerHTML = '<tr><td colspan="5" class="empty">No transactions yet.</td></tr>';
+    return;
+  }
+  document.getElementById('txTable').style.display = 'table';
+  rows.innerHTML = transactions.map(function(t){
+    var who = t.chargedTo ? ('<strong>' + escHtml(t.chargedTo.name) + '</strong> <span style="color:var(--text-muted); font-size:11.5px; text-transform:capitalize;">' + escHtml(t.chargedTo.type) + '</span>') : '<span style="color:var(--text-muted);">—</span>';
+return '<tr><td>' + fmtDate(t.created) + '</td><td>' + who + '</td><td>' + (t.description || (t.metadata && t.metadata.kind) || '—') + '</td><td>' + fmtMoney(t.amount) + '</td><td><span class="status-tag ' + t.status + '">' + t.status.replace(/_/g,' ') + '</span></td></tr>';
+  }).join('');
+}
+
+(async function(){
+  try {
+    var meRes = await fetch('/api/admin/me');
+    if (!meRes.ok) { window.location.href = 'admin-login.html'; return; }
+    var me = await meRes.json();
+    document.getElementById('whoEmail').textContent = me.email || '';
+
+    var sumRes = await fetch('/api/admin/billing/summary');
+    var summary = await sumRes.json();
+    if (!sumRes.ok) throw new Error(summary.error || 'Not connected.');
+
+    document.getElementById('statusPill').textContent = 'Connected';
+    document.getElementById('statusPill').classList.add('live');
+    document.getElementById('dashboard').style.display = 'block';
+
+    renderKpis(summary);
+    renderTrend(summary.revenue.daily);
+    renderCategories(summary.categoriesThisMonth, summary.revenue.monthToDate);
+    renderSessionStats(summary.operations.sessionsThisMonth);
+    renderRecommendations(summary.recommendations);
+
+    var txRes = await fetch('/api/admin/billing/transactions');
+    var txData = await txRes.json();
+    if (txRes.ok) renderTransactions(txData.transactions);
+  } catch (e) {
+    if (document.getElementById('dashboard').style.display === 'block') { console.error(e); return; }
+    document.getElementById('statusPill').textContent = 'Not connected yet';
+    document.getElementById('notConnected').style.display = 'block';
+  }
+})();
+
+document.getElementById('logoutLink').addEventListener('click', async function(e){
+  e.preventDefault();
+  await fetch('/api/admin/logout', { method: 'POST' });
+  window.location.href = 'admin-login.html';
+});
+</script>
+<script src="admin-nav.js"></script>
+</body>
+</html>

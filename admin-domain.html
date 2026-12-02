@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+#dx{--surface-2:#1E2330;--border:#2A3040;--muted:#9AA3B2}
+#dx label{display:block;font-size:12.5px;font-weight:700;color:#9AA3B2;margin:14px 0 5px;text-transform:uppercase;letter-spacing:.4px}
+#dx input{width:100%;background:#1E2330;color:#F5F6F8;border:1px solid #2A3040;border-radius:10px;padding:11px 12px;font:inherit}
+#dx .btn{display:inline-flex;padding:12px 22px;border-radius:999px;font-weight:700;cursor:pointer;border:1px solid #C6A15B;background:#C6A15B;color:#181103;font:inherit;font-weight:700;margin-top:14px}
+#dx .btn.ghost{background:transparent;color:#F5F6F8;border-color:#2A3040}#dx .btn[disabled]{opacity:.5}#dx .hint{color:#9AA3B2;font-size:13px}
+#dx .msg{margin-top:12px;font-size:14px;display:none}#dx .msg.err{color:#F0A0A0}#dx .msg.ok{color:#7BD88F}#dx a{color:#C6A15B}#dx ol{color:#C9CFDA}
+</style></head>
+<body><div id="app"><h1>Your domain</h1><p class="ax-sub">Use your own address for your booking page, client app and emails.</p>
+<div class="ax-card" id="dx"></div></div>
+<script src="admin-ui.js"></script><script src="domain-editor.js"></script><script src="brand.js"></script>
+<script>AdminUI.boot({title:'Your domain',perm:'settings'}).then(function(){AdminUI.api('/api/admin/config').then(function(d){DomainEditor.mount(document.getElementById('dx'),d.config,{onConnected:function(){setTimeout(function(){location.reload()},1500)}})})});</script></body></html>

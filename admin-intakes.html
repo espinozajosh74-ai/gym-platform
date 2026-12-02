@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin — Client Intakes — Apollo Gym</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#0B0E14; --surface:#171B24; --surface-2:#1E2330; --border:#2A3040;
+--text:#F5F6F8; --text-muted:#9AA3B2; --gold:#C6A15B; --navy:#1A2B4C;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif;}
+a{color:inherit; text-decoration:none;}
+.topbar{display:flex; justify-content:space-between; align-items:center; padding:24px 44px; border-bottom:1px solid var(--border);}
+.logo{font-weight:800; letter-spacing:3px; font-size:15px;}
+.who{display:flex; align-items:center; gap:16px; font-size:13.5px; color:var(--text-muted);}
+.who a{color:var(--gold); font-weight:700;}
+.main{padding:44px; max-width:1040px;}
+.backlink{color:var(--gold); font-weight:700; font-size:13px; display:inline-block; margin-bottom:16px; cursor:pointer;}
+h1{font-size:26px; font-weight:800; margin-bottom:8px;}
+.sub{color:var(--text-muted); font-size:14px; margin-bottom:28px;}
+.card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:8px 24px; margin-bottom:18px;}
+table{width:100%; border-collapse:collapse;}
+th{text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); font-weight:700; padding:16px 8px 12px 0; border-bottom:1px solid var(--border);}
+td{padding:14px 8px 14px 0; font-size:14px; border-bottom:1px solid var(--border); vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+tr.row{cursor:pointer;}
+tr.row:hover td{background:rgba(255,255,255,.02);}
+.pill{display:inline-flex; align-items:center; padding:4px 10px; border-radius:999px; font-size:11.5px; font-weight:700; margin:0 6px 4px 0; white-space:nowrap;}
+.pill.red{background:rgba(178,59,59,.2); color:#F0A0A0;}
+.pill.gold{background:rgba(198,161,91,.18); color:var(--gold);}
+.pill.green{background:rgba(46,125,91,.18); color:#5FCF9C;}
+.pill.grey{background:rgba(154,163,178,.15); color:var(--text-muted);}
+.empty{color:var(--text-muted); font-size:14px; padding:24px 0;}
+.detail{display:none;}
+.kv{display:grid; grid-template-columns:220px 1fr; gap:10px 18px; padding:18px 0; font-size:14px; line-height:1.5;}
+.kv .k{color:var(--text-muted);}
+.sec{font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--gold); font-weight:800; padding-top:18px;}
+.btn{display:inline-flex; align-items:center; justify-content:center; padding:11px 20px; border-radius:999px; font-weight:700; font-size:13.5px; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text); font-family:inherit;}
+.btn.primary{background:var(--gold); color:#181103; border-color:var(--gold);}
+.banner{border-radius:12px; padding:14px 16px; font-size:13.5px; line-height:1.5; margin:16px 0 4px;}
+.banner.red{background:rgba(178,59,59,.15); border:1px solid rgba(178,59,59,.5); color:#F0C0C0;}
+.banner.gold{background:rgba(198,161,91,.12); border:1px solid rgba(198,161,91,.45); color:var(--gold);}
+@media (max-width:720px){ .main{padding:24px 16px;} .topbar{padding:18px 16px;} .kv{grid-template-columns:1fr;} }
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="topbar">
+<div class="logo">APOLLO ADMIN</div>
+<div class="who"><span id="whoEmail">Loading…</span><a href="#" id="logoutLink">Log Out</a></div>
+</div>
+<div class="main">
+<div id="listView">
+<a class="backlink" href="admin-dashboard.html">&larr; Dashboard</a>
+<h1>Client Intakes</h1>
+<p class="sub">Intake forms completed in the Client Portal. Flagged clients need medical clearance or a dietitian referral before you program for them.</p>
+<div class="card">
+<table>
+<thead><tr><th>Client</th><th>Submitted</th><th>Screening</th><th>Goals</th><th>Status</th></tr></thead>
+<tbody id="rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+</table>
+</div>
+</div>
+
+<div id="detailView" class="detail">
+<a class="backlink" id="backToList">&larr; All intakes</a>
+<h1 id="dName"></h1>
+<p class="sub" id="dMeta"></p>
+<div id="dBanners"></div>
+<div class="card"><div class="kv" id="dBody"></div></div>
+<button class="btn primary" id="reviewBtn" type="button">Mark Reviewed</button>
+</div>
+</div>
+<script>
+function esc(s){ var d=document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+function fmt(ms){ return ms ? new Date(ms).toLocaleString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit' }) : ''; }
+function flagPills(f){
+  f = f || {};
+  var out = '';
+  if (f.medicalClearance) out += '<span class="pill red">Medical clearance</span>';
+  if (f.dietitianReferral) out += '<span class="pill gold">Dietitian referral</span>';
+  return out || '<span class="pill green">Cleared</span>';
+}
+var current = null;
+
+async function loadList(){
+  var res = await fetch('/api/admin/intakes');
+  var data = await res.json();
+  var rows = document.getElementById('rows');
+  if (!res.ok || !data.intakes || !data.intakes.length) {
+    rows.innerHTML = '<tr><td colspan="5" class="empty">No intakes yet. Clients see the form in their Client Portal.</td></tr>';
+    return;
+  }
+  rows.innerHTML = data.intakes.map(function(i){
+    return '<tr class="row" data-email="' + esc(i.email) + '"><td><b>' + esc(i.name) + '</b><div style="color:var(--text-muted); font-size:12.5px;">' + esc(i.email) + '</div></td><td>' + fmt(i.submittedAt) + '</td><td>' + flagPills(i.flags) + '</td><td style="color:var(--text-muted); font-size:13px; max-width:280px;">' + esc(i.goals) + '</td><td>' + (i.reviewed ? '<span class="pill green">Reviewed</span>' : '<span class="pill grey">New</span>') + '</td></tr>';
+  }).join('');
+  document.querySelectorAll('tr.row').forEach(function(tr){ tr.addEventListener('click', function(){ openDetail(tr.getAttribute('data-email')); }); });
+}
+
+var LABELS = [
+  ['sec','Contact'], ['phone','Phone'], ['birthYear','Birth year'], ['emergencyName','Emergency contact'], ['emergencyPhone','Emergency phone'],
+  ['sec','Goals'], ['goals','Goals'], ['whyNow','Why now'], ['experience','Experience'], ['activityDays','Active days / week'],
+  ['sec','Health screen (PAR-Q+)'], ['parqHeart','Heart condition / high BP'], ['parqChestPain','Chest pain'], ['parqDizziness','Dizziness / loss of consciousness'], ['parqBoneJoint','Bone / joint problem'], ['parqMeds','Chronic-condition medication'], ['parqOtherReason','Other reason / supervised only'], ['parqPregnant','Pregnant / postpartum'], ['parqDetails','Details'], ['injuries','Injuries / surgeries'], ['medications','Medications / supplements'],
+  ['sec','Lifestyle & nutrition'], ['sleepHours','Sleep (hrs)'], ['stress','Stress (1–10)'], ['mealsPerDay','Meals / day'], ['proteinEachMeal','Protein each meal'], ['vegFruitServings','Fruit/veg servings'], ['waterCups','Water (cups)'], ['alcoholPerWeek','Alcohol / week'], ['dietPattern','Eating pattern'], ['allergies','Allergies / intolerances'], ['nutritionGoal','Nutrition goal'], ['nutritionMedical','Medical condition affecting diet'], ['nutritionMedicalDetails','Details']
+];
+
+async function openDetail(email){
+  var res = await fetch('/api/admin/intakes?email=' + encodeURIComponent(email));
+  var data = await res.json();
+  if (!res.ok) return;
+  current = email;
+  var i = data.intake;
+  document.getElementById('dName').textContent = i.name;
+  document.getElementById('dMeta').textContent = i.email + ' · submitted ' + fmt(i.submittedAt) + (data.reviewed ? ' · reviewed ' + fmt(data.reviewedAt) : '');
+  var b = '';
+  if (i.flags && i.flags.medicalClearance) b += '<div class="banner red"><b>Medical clearance recommended.</b> One or more PAR-Q answers were "yes." Get a physician\'s clearance before progressing intensity.</div>';
+  if (i.flags && i.flags.dietitianReferral) b += '<div class="banner gold"><b>Dietitian referral.</b> Reported a medical condition that affects eating. Keep coaching habit-based (PN1 scope) and refer to an RD for medical nutrition therapy.</div>';
+  document.getElementById('dBanners').innerHTML = b;
+  document.getElementById('dBody').innerHTML = LABELS.map(function(p){
+    if (p[0] === 'sec') return '<div class="sec" style="grid-column:1/-1;">' + esc(p[1]) + '</div>';
+    var v = i[p[0]];
+    var shown = v === 'yes' ? '<span class="pill red">Yes</span>' : v === 'no' ? 'No' : esc(v || '—');
+    return '<div class="k">' + esc(p[1]) + '</div><div>' + shown + '</div>';
+  }).join('');
+  var rb = document.getElementById('reviewBtn');
+  rb.textContent = data.reviewed ? 'Reviewed ✓' : 'Mark Reviewed';
+  rb.disabled = !!data.reviewed;
+  document.getElementById('listView').style.display = 'none';
+  document.getElementById('detailView').style.display = 'block';
+  window.scrollTo(0, 0);
+}
+
+document.getElementById('backToList').addEventListener('click', function(){
+  document.getElementById('detailView').style.display = 'none';
+  document.getElementById('listView').style.display = 'block';
+  loadList();
+});
+
+document.getElementById('reviewBtn').addEventListener('click', async function(){
+  if (!current) return;
+  this.disabled = true;
+  var res = await fetch('/api/admin/intakes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: current, reviewed: true }) });
+  this.textContent = res.ok ? 'Reviewed ✓' : 'Could not save';
+});
+
+(async function(){
+  try {
+    var meRes = await fetch('/api/admin/me');
+    if (!meRes.ok) { window.location.href = 'admin-login.html'; return; }
+    var me = await meRes.json();
+    document.getElementById('whoEmail').textContent = me.email || '';
+    await loadList();
+  } catch (e) { window.location.href = 'admin-login.html'; }
+})();
+
+document.getElementById('logoutLink').addEventListener('click', async function(e){
+  e.preventDefault();
+  await fetch('/api/admin/logout', { method: 'POST' });
+  window.location.href = 'admin-login.html';
+});
+</script>
+<script src="admin-nav.js"></script>
+</body>
+</html>

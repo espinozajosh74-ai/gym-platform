@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+#bx label{display:block;font-size:12.5px;font-weight:700;color:#9AA3B2;margin:14px 0 5px;text-transform:uppercase;letter-spacing:.4px}
+#bx input{width:100%;background:#1E2330;color:#F5F6F8;border:1px solid #2A3040;border-radius:10px;padding:11px 12px;font:inherit}
+#bx .btn{display:inline-flex;padding:12px 22px;border-radius:999px;font-weight:700;cursor:pointer;border:1px solid #C6A15B;background:#C6A15B;color:#181103;font:inherit;font-weight:700;margin-top:18px}
+#bx .btn[disabled]{opacity:.5}#bx .hint{color:#9AA3B2;font-size:13px;margin-top:6px}
+#bx .msg{margin-top:12px;font-size:14px;display:none}#bx .msg.err{color:#F0A0A0}#bx .msg.ok{color:#7BD88F}
+</style></head>
+<body><div id="app"><h1>Branding</h1><p class="ax-sub">Your name, logo, colors and app icon. Changes show up on your booking page, client app and the home-screen icon.</p>
+<div class="ax-card" id="bx"></div>
+<div class="ax-card"><h3>Good to know</h3><p class="ax-muted">Phones cache app icons. Clients who already installed the app may need to remove it and add it again to see a new icon. The name, colors and logo inside the app update immediately.</p></div></div>
+<script src="admin-ui.js"></script><script src="brand-editor.js"></script><script src="brand.js"></script>
+<script>AdminUI.boot({title:'Branding',perm:'settings'}).then(function(){AdminUI.api('/api/admin/config').then(function(d){BrandEditor.mount(document.getElementById('bx'),d.config,{})})});</script></body></html>

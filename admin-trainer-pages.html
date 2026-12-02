@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Trainer Pages — Apollo Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{ --bg:#0B0E14; --surface:#171B24; --surface-2:#1E2330; --border:#2A3040; --text:#F5F6F8; --text-muted:#9AA3B2; --gold:#C6A15B; --ok:#5FCF9C; --err:#F0A0A0; }
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif;}
+a{color:inherit; text-decoration:none;}
+.topbar{display:flex; justify-content:space-between; align-items:center; padding:24px 44px; border-bottom:1px solid var(--border); gap:12px; flex-wrap:wrap;}
+.logo{font-weight:800; letter-spacing:3px; font-size:15px;}
+.who{display:flex; align-items:center; gap:16px; font-size:13.5px; color:var(--text-muted);}
+.who a{color:var(--gold); font-weight:700;}
+.main{padding:40px 44px; max-width:1100px;}
+@media (max-width:600px){ .topbar{padding:18px 16px;} .main{padding:28px 16px;} }
+.back{color:var(--gold); font-weight:700; font-size:13px; display:inline-block; margin-bottom:16px;}
+h1{font-size:26px; font-weight:800; margin-bottom:8px;}
+.sub{color:var(--text-muted); font-size:14px; margin-bottom:24px; line-height:1.55; max-width:760px;}
+.card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:22px; margin-bottom:16px;}
+.head{display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:flex-start;}
+.name{font-size:16px; font-weight:800;}
+.muted{color:var(--text-muted); font-size:13px; line-height:1.55;}
+.pills{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;}
+.pill{display:inline-block; font-size:12px; font-weight:800; border-radius:99px; padding:4px 10px; background:rgba(154,163,178,.15); color:var(--text-muted);}
+.pill.gold{background:rgba(198,161,91,.16); color:var(--gold);} .pill.ok{background:rgba(46,125,91,.18); color:var(--ok);} .pill.err{background:rgba(178,59,59,.2); color:var(--err);}
+.actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; align-items:center;}
+.btn{display:inline-flex; align-items:center; justify-content:center; padding:9px 16px; border-radius:999px; font-weight:700; font-size:13px; cursor:pointer; border:1px solid transparent; background:var(--gold); color:#181103; font-family:inherit;}
+.btn.outline{background:transparent; border-color:var(--border); color:var(--text);}
+.btn:disabled{opacity:.5; cursor:default;}
+select, textarea{background:var(--surface-2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:8px 10px; font:inherit; font-size:13.5px;}
+textarea{width:100%; min-height:70px; margin-top:10px; display:none;}
+.msg{font-size:13px; margin-top:10px;}
+.note{font-size:13px; color:var(--err); margin-top:8px;}
+.legal{font-size:13px; color:var(--text-muted); line-height:1.55; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 18px; margin-bottom:22px;}
+.legal b{color:var(--text);}
+a:focus-visible, button:focus-visible, select:focus-visible, textarea:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="topbar"><div class="logo">APOLLO ADMIN</div><div class="who"><span id="whoEmail">Loading…</span><a href="#" id="logoutLink">Log Out</a></div></div>
+<div class="main">
+  <a class="back" href="admin-dashboard.html">&larr; Admin Dashboard</a>
+  <h1>Trainer Pages</h1>
+  <p class="sub">Review pages trainers submit for gym.invalid/trainers. Approving publishes the page right away, no deploy needed. Josh and Manny are set as Apollo staff by default.</p>
+  <div class="legal"><b>Keeping independent trainers independent.</b> Review independent pages for accuracy and brand fit only (no false claims, appropriate photos, client permission). Don't rewrite their bio, set their prices or tell them how to train. Their pages always say they're an independent business. Their session requests go to them; Apollo keeps a record of the contact but doesn't follow up.</div>
+  <div id="list"><p class="muted">Loading…</p></div>
+</div>
+<script>
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+var STATUS = { submitted:['Needs review','gold'], changes:['Changes requested','err'], approved:['Live','ok'], draft:['Draft',''], 'not started':['Not started',''] };
+
+function insurancePill(d){
+  if (!d) return '';
+  var days = Math.round((new Date(d + 'T12:00:00') - Date.now()) / 86400000);
+  if (days < 0) return '<span class="pill err">Insurance expired '+esc(d)+'</span>';
+  if (days < 30) return '<span class="pill err">Insurance expires '+esc(d)+'</span>';
+  return '<span class="pill">Insurance to '+esc(d)+'</span>';
+}
+
+function render(pages){
+  if (!pages.length) { document.getElementById('list').innerHTML = '<p class="muted">No trainers yet.</p>'; return; }
+  document.getElementById('list').innerHTML = pages.map(function(p, i){
+    var s = STATUS[p.status] || [p.status, ''];
+    var staff = p.assignedType === 'staff';
+    return '<div class="card" data-email="'+esc(p.email)+'">' +
+      '<div class="head"><div><div class="name">'+esc(p.name)+'</div><div class="muted">'+esc(p.email)+' · '+esc(p.membership)+'</div>' +
+      '<div class="pills"><span class="pill '+s[1]+'">'+esc(s[0])+'</span><span class="pill'+(staff?' gold':'')+'">'+(staff?'Apollo staff':'Independent')+'</span>' +
+      (p.pageType && p.pageType !== p.assignedType ? '' : '') +
+      (p.assignedType === 'independent' && p.live ? '<span class="pill">'+p.requests30d+' request'+(p.requests30d===1?'':'s')+' in 30 days</span>' : '') +
+      (p.assignedType === 'independent' ? insurancePill(p.insuranceExpires) : '') + '</div>' +
+      (p.adminNote && p.status === 'changes' ? '<div class="note">Note sent: '+esc(p.adminNote)+'</div>' : '') +
+      '</div>' +
+      '<div><label class="muted" for="type'+i+'">Trainer type</label><br><select id="type'+i+'" data-act="type">' +
+        '<option value="default"'+(!p.typeOverride?' selected':'')+'>Default ('+(staff && !p.typeOverride ? 'staff list' : 'independent')+')</option>' +
+        '<option value="staff"'+(p.typeOverride==='staff'?' selected':'')+'>Apollo staff</option>' +
+        '<option value="independent"'+(p.typeOverride==='independent'?' selected':'')+'>Independent</option>' +
+      '</select></div></div>' +
+      '<div class="actions">' +
+        (p.slug ? '<a class="btn outline" href="/trainers/'+encodeURIComponent(p.slug)+'?preview=1" target="_blank" rel="noopener">Preview draft</a>' : '') +
+        (p.live ? '<a class="btn outline" href="/trainers/'+encodeURIComponent(p.slug)+'" target="_blank" rel="noopener">View live</a>' : '') +
+        (p.status === 'submitted' || (p.status === 'changes' && p.slug) ? '<button class="btn" data-act="approve">Approve &amp; publish</button><button class="btn outline" data-act="changes">Request changes</button>' : '') +
+        (p.live ? '<button class="btn outline" data-act="unpublish">Unpublish</button>' : '') +
+        (!staff && p.membership !== 'Unlimited' ? '<label class="muted" style="display:flex;gap:6px;align-items:center;"><input type="checkbox" data-act="allow"'+(p.adminAllowed?' checked':'')+'> Allow a page without Unlimited</label>' : '') +
+      '</div>' +
+      '<textarea placeholder="What should they change? This is emailed to them."></textarea>' +
+      '<div class="msg"></div></div>';
+  }).join('');
+}
+
+async function post(email, payload){
+  var r = await fetch('/api/admin/trainer-pages', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(Object.assign({ email: email }, payload)) });
+  var d = await r.json().catch(function(){ return {}; });
+  if (!r.ok) throw new Error(d.error || 'Something went wrong.');
+  return d;
+}
+
+document.getElementById('list').addEventListener('click', async function(e){
+  var act = e.target.getAttribute && e.target.getAttribute('data-act');
+  if (!act || e.target.tagName === 'SELECT' || e.target.type === 'checkbox') return;
+  var card = e.target.closest('.card'), email = card.getAttribute('data-email'), msg = card.querySelector('.msg'), ta = card.querySelector('textarea');
+  if (act === 'changes' && ta.style.display !== 'block') { ta.style.display = 'block'; ta.focus(); e.target.textContent = 'Send note'; return; }
+  e.target.disabled = true;
+  try {
+    var d = await post(email, act === 'changes' ? { action: 'changes', note: ta.value } : { action: act });
+    msg.style.color = 'var(--ok)'; msg.textContent = act === 'approve' ? 'Published: ' + d.url : act === 'changes' ? 'Sent.' : 'Done.';
+    setTimeout(load, 900);
+  } catch (err) { msg.style.color = 'var(--err)'; msg.textContent = err.message; e.target.disabled = false; }
+});
+document.getElementById('list').addEventListener('change', async function(e){
+  var act = e.target.getAttribute && e.target.getAttribute('data-act'); if (!act) return;
+  var card = e.target.closest('.card'), email = card.getAttribute('data-email'), msg = card.querySelector('.msg');
+  try {
+    if (act === 'type') await post(email, { action: 'type', type: e.target.value });
+    if (act === 'allow') await post(email, { action: 'allow', allowed: e.target.checked });
+    msg.style.color = 'var(--ok)'; msg.textContent = 'Saved.'; setTimeout(load, 700);
+  } catch (err) { msg.style.color = 'var(--err)'; msg.textContent = err.message; }
+});
+
+function load(){
+  fetch('/api/admin/trainer-pages').then(function(r){ if (r.status === 401) { location.href = 'admin-login.html'; return null; } return r.json(); })
+    .then(function(d){ if (d) render(d.pages || []); });
+}
+(async function(){
+  try { var r = await fetch('/api/admin/me'); if (!r.ok) { location.href = 'admin-login.html'; return; } var d = await r.json(); document.getElementById('whoEmail').textContent = d.email || ''; } catch(e) { location.href = 'admin-login.html'; return; }
+  load();
+})();
+document.getElementById('logoutLink').addEventListener('click', async function(e){ e.preventDefault(); await fetch('/api/admin/logout', { method:'POST' }); location.href = 'admin-login.html'; });
+</script>
+<script src="admin-nav.js"></script>
+</body>
+</html>

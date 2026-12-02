@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Add Payment Method — Apollo Gym</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://js.stripe.com/v3/"></script>
+<style>
+:root{
+  --bg:#0B0E14; --surface:#171B24; --surface-2:#1E2330; --border:#2A3040;
+  --text:#F5F6F8; --text-muted:#9AA3B2; --gold:#C6A15B; --navy:#1A2B4C; --danger:#D9534F;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif;}
+a{color:inherit; text-decoration:none;}
+.topbar{display:flex; justify-content:space-between; align-items:center; padding:24px 44px; border-bottom:1px solid var(--border);}
+.logo{font-weight:800; letter-spacing:3px; font-size:15px;}
+.main{padding:44px; max-width:520px; margin:0 auto;}
+.backlink{color:var(--gold); font-weight:700; font-size:13px; display:inline-block; margin-bottom:16px;}
+h1{font-size:24px; font-weight:800; margin-bottom:8px;}
+.sub{color:var(--text-muted); font-size:14px; margin-bottom:28px; line-height:1.5;}
+.card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:26px;}
+.fee-note{font-size:12.5px; color:var(--text-muted); margin-top:14px; line-height:1.5;}
+.btn{display:inline-flex; align-items:center; justify-content:center; padding:14px 24px; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer; border:1px solid transparent; width:100%; margin-top:20px;}
+.btn-primary{background:var(--gold); color:#181103;}
+.btn-secondary{background:transparent; color:var(--text); border-color:var(--border);}
+.btn-primary:disabled{opacity:.6; cursor:default;}
+.error{color:var(--danger); font-size:13px; margin-top:14px; display:none;}
+.loading{color:var(--text-muted); font-size:13.5px; padding:20px 0;}
+.step{font-size:12px; font-weight:700; letter-spacing:1px; color:var(--gold); text-transform:uppercase; margin-bottom:10px;}
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="topbar">
+  <div class="logo">APOLLO</div>
+  <div id="whoLabel" style="color:var(--text-muted); font-size:13.5px;"></div>
+</div>
+<div class="main">
+  <a class="backlink" href="#" id="backLink">&larr; Back</a>
+  <div class="step" id="stepLabel" style="display:none;"></div>
+  <h1 id="pageTitle">Add a payment method</h1>
+  <p class="sub" id="pageSub">Save a card or bank account. This doesn't charge you anything yet — it just makes automatic billing possible going forward.</p>
+  <div class="card">
+<div id="switcher" style="display:none; gap:8px; margin-bottom:18px;"><button class="btn btn-secondary" id="swBank" type="button" style="margin-top:0; padding:10px 14px; font-size:13px;">Add bank account (no fee)</button><button class="btn btn-secondary" id="swCard" type="button" style="margin-top:0; padding:10px 14px; font-size:13px;">Replace my card</button></div>
+<div id="loadingMsg" class="loading">Loading…</div>
+    <form id="paymentForm" style="display:none;">
+      <div id="payment-element"></div>
+      <p class="fee-note" id="feeNote">Paying by card adds a 1.5% service fee to every charge — Apollo Gym covers the other 1.5% of the card processing cost. Bank account (ACH) has no fee.</p>
+      <button class="btn btn-primary" id="submitBtn" type="submit">Save Payment Method</button>
+      <button class="btn btn-secondary" id="skipBtn" type="button" style="display:none;">Skip, keep my card as my payment method</button>
+      <p class="error" id="errorMsg"></p>
+    </form>
+  </div>
+</div>
+<script>
+var backTarget = 'client-dashboard.html';
+var myRole = 'client';
+
+// Trainers must keep a credit/debit card on file, even if they prefer to pay by
+// bank account (ACH). Flow for trainers:
+//   mode "card": required card, saved first (this is the gate)
+//   mode "bank": optional bank account (no fee) that becomes the default method
+// Clients keep the original single "card or bank" flow (mode "any").
+var mode = 'any';
+var stripeInstance, elements;
+
+async function whoAmI() {
+  var urlRole = new URLSearchParams(window.location.search).get('role');
+  if (urlRole === 'trainer' || urlRole === 'client') {
+    myRole = urlRole;
+    backTarget = urlRole === 'trainer' ? 'trainer-dashboard.html' : 'client-dashboard.html';
+    try {
+      var res = await fetch('/api/' + (urlRole === 'trainer' ? 'trainers' : 'clients') + '/me');
+      if (res.ok) { var d = await res.json(); document.getElementById('whoLabel').textContent = d.name || ''; return; }
+    } catch (e) {}
+  }
+  try {
+    var t = await fetch('/api/trainers/me');
+    if (t.ok) { backTarget = 'trainer-dashboard.html'; myRole = 'trainer'; var d = await t.json(); document.getElementById('whoLabel').textContent = d.name || ''; return; }
+  } catch (e) {}
+  try {
+    var c = await fetch('/api/clients/me');
+    if (c.ok) { backTarget = 'client-dashboard.html'; myRole = 'client'; var d2 = await c.json(); document.getElementById('whoLabel').textContent = d2.name || ''; return; }
+  } catch (e) {}
+  window.location.href = 'client-portal.html';
+}
+
+document.getElementById('backLink').addEventListener('click', function(e){
+  e.preventDefault();
+  window.location.href = backTarget;
+});
+
+function applyModeCopy() {
+  var title = document.getElementById('pageTitle');
+  var sub = document.getElementById('pageSub');
+  var step = document.getElementById('stepLabel');
+  var fee = document.getElementById('feeNote');
+  var submit = document.getElementById('submitBtn');
+  var skip = document.getElementById('skipBtn');
+  if (mode === 'card') {
+    step.style.display = 'block'; step.textContent = 'Required';
+    title.textContent = 'Add a card on file';
+    sub.textContent = 'If you pay session to session (instead of buying a package of sessions in advance), this is the payment method your sessions are billed to. A card is required on every trainer account, even if you buy packages or plan to pay by bank account. Nothing is charged now.';
+    fee.textContent = 'Paying by card adds a 1.5% service fee to every charge — Apollo Gym covers the other 1.5% of the card processing cost. You can add a bank account (no fee) as your default in the next step.';
+    submit.textContent = 'Save Card';
+    skip.style.display = 'none';
+  } else if (mode === 'replace') {
+step.style.display = 'block'; step.textContent = 'Update';
+title.textContent = 'Replace your card';
+sub.textContent = 'Enter the new card. It replaces the card currently on file and becomes the payment method for sessions you pay session to session. Nothing is charged now.';
+fee.textContent = 'Paying by card adds a 1.5% service fee to every charge. Apollo Gym covers the other 1.5%.';
+submit.textContent = 'Save New Card';
+skip.textContent = 'Cancel, keep my current payment method';
+skip.style.display = 'inline-flex';
+} else if (mode === 'bank') {
+    step.style.display = 'block'; step.textContent = 'Optional';
+    title.textContent = 'Pay by bank account (no fee)';
+    sub.textContent = 'Your card is saved. Add a bank account if you want session-to-session billing to come from your bank instead, with no 1.5% card fee. Your card stays on file.';
+    fee.textContent = 'Bank account (ACH) has no fee. Your card remains on file as required.';
+    submit.textContent = 'Save Bank Account';
+    skip.style.display = 'inline-flex';
+  } else {
+    step.style.display = 'none';
+  }
+}
+
+async function mountElement() {
+  document.getElementById('paymentForm').style.display = 'none';
+  document.getElementById('loadingMsg').style.display = 'block';
+  document.getElementById('loadingMsg').textContent = 'Loading…';
+  document.getElementById('payment-element').innerHTML = '';
+  document.getElementById('errorMsg').style.display = 'none';
+
+  var typeParam = (mode === 'card' || mode === 'replace') ? '&type=card' : (mode === 'bank' ? '&type=bank' : '');
+  var siRes = await fetch('/api/billing/setup-intent?as=' + myRole + typeParam, { method: 'POST' });
+  var siData = await siRes.json();
+  if (!siRes.ok) {
+    document.getElementById('loadingMsg').textContent = siData.error || 'Something went wrong.';
+    return;
+  }
+
+  elements = stripeInstance.elements({
+    clientSecret: siData.clientSecret,
+    appearance: { theme: 'night', variables: { colorPrimary: '#C6A15B', colorBackground: '#1E2330', colorText: '#F5F6F8', borderRadius: '10px' } }
+  });
+  var paymentElement = elements.create('payment');
+  paymentElement.mount('#payment-element');
+
+  applyModeCopy();
+  document.getElementById('submitBtn').disabled = false;
+  document.getElementById('loadingMsg').style.display = 'none';
+  document.getElementById('paymentForm').style.display = 'block';
+}
+
+async function init() {
+  await whoAmI();
+
+  var configRes = await fetch('/api/billing/config');
+  var configData = await configRes.json();
+  if (!configRes.ok) {
+    document.getElementById('loadingMsg').textContent = 'Payments aren\'t connected yet. Check back soon.';
+    return;
+  }
+  stripeInstance = Stripe(configData.publishableKey);
+
+  if (myRole === 'trainer') {
+    // Decide whether the required card is still missing.
+    var hasCard = false;
+    try {
+      var pmRes = await fetch('/api/billing/payment-method?as=trainer');
+      var pm = await pmRes.json();
+      hasCard = !!pm.hasCard;
+    } catch (e) {}
+    mode = hasCard ? 'bank' : 'card';
+if (hasCard) { document.getElementById('switcher').style.display = 'flex'; }
+  }
+  await mountElement();
+}
+
+document.getElementById('skipBtn').addEventListener('click', function(){
+  window.location.href = backTarget;
+});
+
+document.getElementById('paymentForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  var btn = document.getElementById('submitBtn');
+  var errEl = document.getElementById('errorMsg');
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  var originalLabel = btn.textContent;
+  btn.textContent = 'Saving…';
+
+  var result = await stripeInstance.confirmSetup({ elements: elements, redirect: 'if_required' });
+
+  if (result.error) {
+    errEl.textContent = result.error.message || 'Could not save payment method.';
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = originalLabel;
+    return;
+  }
+
+  var pmId = result.setupIntent.payment_method;
+  var saveRes = await fetch('/api/billing/set-default?as=' + myRole, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ paymentMethodId: pmId })
+  });
+  var saveData = await saveRes.json();
+  if (!saveRes.ok) {
+    errEl.textContent = saveData.error || 'Saved with Stripe, but could not finish setup. Contact Apollo Gym.';
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = originalLabel;
+    return;
+  }
+
+  // Trainer just saved the required card: offer the optional no-fee bank account.
+  if (myRole === 'trainer' && mode === 'card') {
+    mode = 'bank';
+    await mountElement();
+    return;
+  }
+
+  window.location.href = backTarget;
+});
+
+function switchMode(m) {
+mode = m;
+mountElement();
+}
+document.getElementById('swBank').addEventListener('click', function(){ switchMode('bank'); });
+document.getElementById('swCard').addEventListener('click', function(){ switchMode('replace'); });
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Apollo Gym — Trainer Portal · Schedule</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0E14; --surface:#171B24; --surface-2:#1E2330; --border:#2A3040;
+  --text:#F5F6F8; --text-muted:#9AA3B2; --gold:#C6A15B; --navy:#1A2B4C;
+  --success:#2E7D5B; --danger:#B23B3B;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif;}
+a{color:inherit; text-decoration:none;}
+.app{display:grid; grid-template-columns:240px 1fr; min-height:100vh;}
+@media (max-width:820px){ .app{grid-template-columns:1fr;} .sidebar{display:none;} }
+
+.sidebar{background:var(--surface); border-right:1px solid var(--border); padding:28px 20px; display:flex; flex-direction:column;}
+.sidebar .logo{font-weight:800; letter-spacing:3px; font-size:15px; margin-bottom:40px; padding:0 8px;}
+.sidebar nav a{display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:10px; color:var(--text-muted); font-size:14px; font-weight:600; margin-bottom:4px;}
+.sidebar nav a.active{background:var(--surface-2); color:var(--text);}
+.sidebar .bottom{margin-top:auto; font-size:13px; color:var(--text-muted); padding:0 8px;}
+
+.main{padding:36px 44px; max-width:1080px;}
+.topbar{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;}
+.topbar h1{font-size:24px; font-weight:800;}
+.sub{color:var(--text-muted); font-size:13.5px; margin-bottom:28px;}
+
+.card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:26px; margin-bottom:22px;}
+.card h3{font-size:14px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:18px; font-weight:700;}
+
+.field-row{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px;}
+@media (max-width:640px){ .field-row{grid-template-columns:1fr;} }
+.field label{display:block; font-size:12.5px; color:var(--text-muted); margin-bottom:6px; font-weight:600;}
+.field input, .field select{width:100%; padding:11px 12px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:14px; font-family:inherit;}
+
+.btn{display:inline-flex; align-items:center; justify-content:center; padding:11px 20px; border-radius:999px; font-weight:700; font-size:13px; cursor:pointer; border:1px solid transparent;}
+.btn-primary{background:var(--gold); color:#181103;}
+.btn-primary:disabled{opacity:.6; cursor:default;}
+.btn-outline{background:transparent; color:var(--text); border-color:var(--border); padding:7px 14px; font-size:12px;}
+.btn-danger-outline{background:transparent; color:#F0A0A0; border-color:var(--danger); padding:7px 14px; font-size:12px;}
+.btn-row{display:flex; gap:8px; flex-wrap:wrap;}
+
+table{width:100%; border-collapse:collapse;}
+th{text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); font-weight:700; padding-bottom:12px; border-bottom:1px solid var(--border);}
+td{padding:14px 10px 14px 0; font-size:14px; border-bottom:1px solid var(--border); vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+.tag{font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:999px; display:inline-block;}
+.tag.scheduled{background:rgba(198,161,91,.18); color:var(--gold);}
+.tag.completed{background:rgba(46,125,91,.18); color:#5FCF9C;}
+.tag.canceled{background:rgba(154,163,178,.15); color:var(--text-muted);}
+.tag.no_show{background:rgba(154,163,178,.15); color:var(--text-muted);}
+.tag.payment_failed{background:rgba(178,59,59,.18); color:#F0A0A0;}
+.sched-name{font-weight:600;}
+.sched-time{color:var(--text-muted); font-size:13px;}
+.empty-row{color:var(--text-muted); font-size:13.5px; padding:20px 0;}
+.msg{font-size:12.5px; margin-top:10px; display:none;}
+.msg.error{color:#F0A0A0;}
+.msg.ok{color:#5FCF9C;}
+.bill-note{font-size:12px; color:var(--text-muted); margin-top:4px;}
+.tag.assessment{background:rgba(96,150,230,.18); color:#8DB4F0; margin-left:6px; vertical-align:middle;}
+
+.cap-box{background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin:4px 0 18px;}
+.cap-title{font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); margin-bottom:6px;}
+.cap-summary{font-size:14px; margin-bottom:12px; line-height:1.5;}
+.cap-summary strong{color:var(--gold);}
+.cap-strip{display:flex; gap:6px; overflow-x:auto; padding-bottom:4px;}
+.cap-cell{flex:0 0 auto; min-width:54px; text-align:center; border-radius:8px; padding:8px 4px; cursor:pointer; border:1px solid transparent; background:var(--surface);}
+.cap-cell .cap-h{font-size:11px; color:var(--text-muted); font-weight:600;}
+.cap-cell .cap-n{font-size:17px; font-weight:800; margin-top:2px;}
+.cap-cell.sel{border-color:var(--gold);}
+.cap-note{font-size:11.5px; color:var(--text-muted); margin-top:8px;}
+
+.cal-header{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px;}
+.cal-month-label{font-weight:700; font-size:15px; min-width:150px; text-align:center;}
+.cal-nav-btns{display:flex; align-items:center; gap:8px;}
+.cal-weekdays{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:6px;}
+.cal-weekdays div{text-align:center; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted);}
+.cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px;}
+.cal-day{background:var(--surface-2); border-radius:8px; padding:6px; min-height:84px; font-size:11px; border:1px solid transparent;}
+.cal-day.other-month{opacity:.35;}
+.cal-day.today{border-color:var(--gold);}
+.cal-day-num{font-weight:700; font-size:12px; margin-bottom:4px;}
+.cal-chip{border-radius:5px; padding:2px 5px; margin-bottom:2px; font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cal-chip-scheduled{background:rgba(198,161,91,.22); color:var(--gold);}
+.cal-chip-completed{background:rgba(46,125,91,.22); color:#5FCF9C;}
+.cal-chip-canceled, .cal-chip-no_show{background:rgba(154,163,178,.18); color:var(--text-muted);}
+.cal-chip-payment_failed{background:rgba(178,59,59,.22); color:#F0A0A0;}
+.cal-more{font-size:10px; color:var(--text-muted); margin-top:2px;}
+@media (max-width:640px){ .cal-day{min-height:56px; font-size:10px;} .cal-chip{display:none;} .cal-day-num{margin-bottom:0;} }
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="logo">APOLLO</div>
+    <nav>
+      <a href="trainer-dashboard.html">🏠 Dashboard</a>
+      <a class="active" href="#">📅 Schedule</a>
+      <a href="trainer-vouchers.html">🎟 Vouchers</a>
+      <a href="billing-setup.html?role=trainer">💳 Billing</a>
+      <a href="#">👤 Profile</a>
+      <a href="#" id="logoutLink">🚪 Log Out</a>
+    </nav>
+    <div class="bottom"><a href="index.html" style="color:var(--text-muted);">&larr; Back to site</a><br><br>Apollo Gym<br>Trainer Portal</div>
+  </div>
+
+  <div class="main">
+    <div class="topbar"><h1>Schedule</h1></div>
+    <p class="sub">Sessions here bill themselves automatically: a voucher is deducted, or — once your balance is empty — your payment method is charged $30 (+1.5% if paying by card — Apollo Gym covers the other 1.5% of the card processing cost), starting 5 minutes after a session's end time. That 5-minute window gives you time to mark a client a no-show yourself first, so a no-show never gets billed by mistake. No manual step required otherwise, but you can also mark a session canceled or a no-show yourself at any time. Cancellations made 30+ minutes before the start time are free; canceling inside that 30-minute window bills the session the same as if it were completed, since the slot was already held. <strong>Fitness Assessments</strong> are the exception: they're free ($0), never use a voucher or trigger a charge (even on a late cancel), and are limited to one per new client.</p>
+
+    <div class="card">
+      <h3>Add a Session</h3>
+      <form id="addForm">
+        <div class="field-row">
+          <div class="field"><label>Booking Type</label>
+            <select id="sessionType">
+              <option value="standard" selected>Personal Training Session</option>
+              <option value="fitness_assessment">Fitness Assessment — Free ($0 · 1 per new client)</option><option value="duet">Duet Training Session ($41/session, $38/session in a 4-pack)</option>
+            </select>
+          </div>
+          <div class="field"><label>&nbsp;</label><p class="bill-note" id="sessionTypeNote" style="margin-top:10px;">Billed automatically — 1 voucher, or pay-as-you-go once your balance is empty.</p></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Client Name</label><input type="text" id="clientName" required placeholder="e.g. Jamie Coleman"></div>
+          <div class="field"><label>Client Email (optional — links to their Client Portal)</label><input type="email" id="clientEmail" placeholder="jamie@example.com"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Date</label><input type="date" id="date" required></div>
+          <div class="field"><label>Start Time</label><input type="time" id="startTime" required></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Duration</label>
+            <select id="duration">
+              <option value="30">30 minutes ($20, or $18 in a 4-pack)</option>
+              <option value="60" selected>60 minutes</option>
+              <option value="90">90 minutes</option>
+            </select>
+          </div>
+          <div class="field"><label>Repeat Weekly</label>
+            <select id="repeatWeeks">
+              <option value="1" selected>Just this once</option>
+              <option value="2">2 weeks</option>
+              <option value="3">3 weeks</option>
+              <option value="4">4 weeks</option>
+              <option value="5">5 weeks</option>
+              <option value="6">6 weeks</option>
+              <option value="7">7 weeks</option>
+              <option value="8">8 weeks</option>
+              <option value="9">9 weeks</option>
+              <option value="10">10 weeks</option>
+              <option value="11">11 weeks</option>
+              <option value="12">12 weeks</option>
+              <option value="forever">Forever (every week, ongoing)</option>
+            </select>
+          </div>
+        </div>
+        <div class="cap-box" id="capBox" style="display:none;">
+          <div class="cap-title" id="capTitle">How busy is the gym</div>
+          <div class="cap-summary" id="capSummary"></div>
+          <div class="cap-strip" id="capStrip"></div>
+          <div class="cap-note" id="capNote"></div>
+        </div>
+        <button class="btn btn-primary" type="submit" id="addBtn">Add Session</button>
+        <p class="msg error" id="addError"></p>
+        <p class="msg ok" id="addOk"></p>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Calendar</h3>
+      <div class="cal-header">
+        <button class="btn btn-outline" id="calPrevBtn" type="button">&larr;</button>
+        <div class="cal-month-label" id="calMonthLabel">&nbsp;</div>
+        <div class="cal-nav-btns">
+          <button class="btn btn-outline" id="calTodayBtn" type="button">Today</button>
+          <button class="btn btn-outline" id="calNextBtn" type="button">&rarr;</button>
+        </div>
+      </div>
+      <div class="cal-weekdays"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <div class="card">
+      <h3>Upcoming &amp; Recent Sessions</h3>
+      <table>
+        <thead><tr><th>Client</th><th>When</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="rows"><tr><td colspan="4" class="empty-row">Loading…</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Sync to Your Calendar</h3>
+      <p class="sub" style="margin-bottom:16px;">Get a link you can subscribe to from Google Calendar, Apple Calendar, or Outlook — your Apollo Gym sessions will show up there automatically and stay in sync as you add, complete, or cancel sessions. This is read-only: nothing you do in Google/Apple/Outlook changes anything here, and it can't be used to book or bill a session — that only ever happens inside the Trainer Portal.</p>
+      <div id="calNone">
+        <button class="btn btn-primary" id="calGenerateBtn" type="button">Get My Calendar Link</button>
+      </div>
+      <div id="calSet" style="display:none;">
+        <div class="field"><label>Your private calendar link</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="calUrl" readonly style="flex:1; font-size:12.5px;">
+            <button class="btn btn-outline" id="calCopyBtn" type="button">Copy</button>
+          </div>
+        </div>
+        <p class="sub" style="margin:14px 0 10px;"><strong>Google Calendar:</strong> Settings → Add calendar → From URL → paste the link.<br><strong>Apple Calendar:</strong> File → New Calendar Subscription → paste the link.<br><strong>Outlook:</strong> Add calendar → Subscribe from web → paste the link.</p>
+        <button class="btn btn-danger-outline" id="calRegenBtn" type="button">Regenerate Link</button>
+        <p class="msg error" id="calError"></p>
+        <p class="msg ok" id="calOk"></p>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  function fmtWhen(startMs, endMs) {
+    var s = new Date(startMs), e = new Date(endMs);
+    var dateStr = s.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    var startStr = s.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    var endStr = e.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    return dateStr + ' · ' + startStr + ' – ' + endStr;
+  }
+
+  function statusLabel(s) {
+    return { scheduled: 'Scheduled', completed: 'Completed', canceled: 'Canceled', no_show: 'No-Show', payment_failed: 'Payment Failed' }[s] || s;
+  }
+
+  var LATE_CANCEL_WINDOW_MS = 30 * 60 * 1000;
+
+  function isLateCancelWindow(s) {
+    return s.startTime - Date.now() < LATE_CANCEL_WINDOW_MS;
+  }
+
+  function billNote(s) {
+    // Fitness Assessments are always free ($0) — see billSession in _lib/sessions.mts.
+    if (s.billingType === 'free_assessment') return '<div class="bill-note">Fitness Assessment — free, no voucher used</div>';
+    if (s.billingType === 'membership') return '<div class="bill-note">Covered by Unlimited Membership</div>';
+    // Auto-repurchase bought a whole new package to cover this session (and
+    // the ones after it) instead of a single $30 overage charge — shown
+    // regardless of completed/late-cancel status, same as membership above,
+    // since the interesting fact here is the package purchase itself.
+    if (s.billingType === 'auto_repurchase') return '<div class="bill-note">New voucher package auto-purchased ($' + (s.billedAmountCents / 100).toFixed(2) + ') — 1 used for this session</div>';
+    if (s.status === 'completed' && s.billingType === 'voucher') return '<div class="bill-note">1 voucher deducted</div>';
+    if (s.status === 'completed' && s.billingType === 'overage') return '<div class="bill-note">Charged $' + (s.billedAmountCents / 100).toFixed(2) + '</div>';
+    if (s.status === 'canceled' && s.lateCancel && s.billingType === 'voucher') return '<div class="bill-note">Late cancel — 1 voucher deducted</div>';
+    if (s.status === 'canceled' && s.lateCancel && s.billingType === 'overage') return '<div class="bill-note">Late cancel — charged $' + (s.billedAmountCents / 100).toFixed(2) + '</div>';
+    if (s.status === 'canceled' && !s.lateCancel) return '<div class="bill-note">No charge — canceled with notice</div>';
+    if (s.status === 'payment_failed') return '<div class="bill-note" style="color:#F0A0A0;">' + (s.billingError || 'Billing failed') + '</div>';
+    return '';
+  }
+
+  // Booking type picker. A Fitness Assessment is a single free session, so
+  // weekly repeat is locked to "Just this once" while it's selected.
+  function syncSessionType() {
+    var isAssess = document.getElementById('sessionType').value === 'fitness_assessment';
+    var rep = document.getElementById('repeatWeeks');
+    if (isAssess) rep.value = '1';
+    rep.disabled = isAssess;
+    document.getElementById('sessionTypeNote').textContent = isAssess
+      ? 'Free — $0. No voucher deducted, never charged. One per new client; can\'t repeat weekly.'
+      : (document.getElementById('duration').value === '30' && document.getElementById('sessionType').value !== 'duet'
+        ? '30-minute session: uses a 30-minute credit ($18 each in a 4-pack), or a one-time $20 charge.'
+        : 'Billed automatically — 1 voucher, or pay-as-you-go once your balance is empty.');
+  }
+  document.getElementById('sessionType').addEventListener('change', syncSessionType);
+  document.getElementById('duration').addEventListener('change', syncSessionType);
+
+  var currentSessions = [];
+  // Populated by loadRecurringSeries() — seriesIds of this trainer's active
+  // "Forever" bookings. Only Forever series get a RecurringSeries record
+  // (finite weekly repeats, e.g. "6 weeks", don't need one), so this is
+  // exactly the set of seriesIds that can be stopped from auto-renewing.
+  var activeForeverSeriesIds = new Set();
+
+  async function loadRecurringSeries() {
+    try {
+      var res = await fetch('/api/sessions/recurring-series');
+      var data = await res.json();
+      activeForeverSeriesIds = new Set((res.ok && data.series ? data.series : []).map(function(s){ return s.seriesId; }));
+    } catch (e) {
+      activeForeverSeriesIds = new Set();
+    }
+  }
+
+  async function stopSeries(seriesId, btn) {
+    if (!confirm('Stop this from repeating? Sessions already on the schedule stay put — you can cancel those individually if you don\'t want them. No new sessions will be added after that.')) return;
+    btn.disabled = true;
+    btn.textContent = 'Stopping…';
+    try {
+      var res = await fetch('/api/sessions/stop-series', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ seriesId: seriesId })
+      });
+      if (res.ok) activeForeverSeriesIds.delete(seriesId);
+      renderSessionsTable();
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = 'Stop Repeating';
+    }
+  }
+
+  function renderSessionsTable() {
+    var rows = document.getElementById('rows');
+    if (!currentSessions.length) {
+      rows.innerHTML = '<tr><td colspan="4" class="empty-row">No sessions yet. Add one above.</td></tr>';
+      return;
+    }
+    var seenForeverSeries = {};
+    rows.innerHTML = currentSessions.map(function(s){
+      var actions = '';
+      if (s.status === 'scheduled' || s.status === 'payment_failed') {
+        var cancelLabel = (isLateCancelWindow(s) && s.sessionType !== 'fitness_assessment') ? 'Cancel (bills)' : 'Cancel';
+        // Show "Stop Repeating" once, on the earliest still-scheduled
+        // occurrence of a given Forever series (currentSessions is already
+        // sorted by startTime) — repeating it on every row in the series
+        // would just be noise.
+        var stopBtn = '';
+        if (s.seriesId && activeForeverSeriesIds.has(s.seriesId) && !seenForeverSeries[s.seriesId]) {
+          seenForeverSeries[s.seriesId] = true;
+          stopBtn = '<button class="btn btn-outline" data-stop-series="' + s.seriesId + '">Stop Repeating</button>';
+        }
+        // Scheduled sessions auto-complete (and auto-bill) on their own a
+        // few minutes after the end time passes — see
+        // sessions-autocomplete-cron.mts — so no manual "Mark Complete"
+        // button here. payment_failed sessions have
+        // already had their end time pass and failed to bill, so their only
+        // action is retrying that billing.
+        actions = '<div class="btn-row">' +
+          (s.status === 'payment_failed' ? '<button class="btn btn-outline" data-action="completed" data-id="' + s.id + '">Retry Billing</button>' : '') +
+          (s.status === 'scheduled' ? '<button class="btn btn-outline" data-action="no_show" data-id="' + s.id + '">No-Show</button>' +
+          '<button class="btn btn-danger-outline" data-action="canceled" data-id="' + s.id + '">' + cancelLabel + '</button>' + stopBtn : '') +
+          '</div>';
+      }
+      return '<tr>' +
+        '<td><div class="sched-name">' + s.clientName + (s.sessionType === 'fitness_assessment' ? '<span class="tag assessment">Fitness Assessment</span>' : '') + '</div>' + (s.clientEmail ? '<div class="sched-time">' + s.clientEmail + '</div>' : '') + '</td>' +
+        '<td class="sched-time">' + fmtWhen(s.startTime, s.endTime) + '</td>' +
+        '<td><span class="tag ' + s.status + '">' + statusLabel(s.status) + '</span>' + billNote(s) + '</td>' +
+        '<td>' + actions + '</td>' +
+      '</tr>';
+    }).join('');
+
+    rows.querySelectorAll('button[data-action]').forEach(function(btn){
+      btn.addEventListener('click', function(){ updateStatus(btn.getAttribute('data-id'), btn.getAttribute('data-action'), btn); });
+    });
+    rows.querySelectorAll('button[data-stop-series]').forEach(function(btn){
+      btn.addEventListener('click', function(){ stopSeries(btn.getAttribute('data-stop-series'), btn); });
+    });
+  }
+
+  async function loadSessions() {
+    try {
+      var from = Date.now() - 14 * 24 * 60 * 60 * 1000;
+      var res = await fetch('/api/sessions/list?from=' + from);
+      var data = await res.json();
+      if (!res.ok) { window.location.href = 'trainer-portal.html'; return; }
+      currentSessions = data.sessions || [];
+      renderSessionsTable();
+    } catch (e) {
+      document.getElementById('rows').innerHTML = '<tr><td colspan="4" class="empty-row">Could not load sessions.</td></tr>';
+    }
+  }
+
+  async function updateStatus(sessionId, status, btn) {
+    if (status === 'canceled') {
+      var s = currentSessions.filter(function(x){ return x.id === sessionId; })[0];
+      var late = s && isLateCancelWindow(s) && s.sessionType !== 'fitness_assessment';
+      var msg = late
+        ? 'This session starts in under 30 minutes. Canceling now will still bill it — 1 voucher deducted, or your payment method charged if your voucher balance is empty. Continue?'
+        : 'Cancel this session? No charge will be made.';
+      if (!confirm(msg)) return;
+    }
+    if (status === 'no_show' && !confirm('Mark this session as a no-show? No charge will be made.')) return;
+    btn.disabled = true;
+    btn.textContent = 'Working…';
+    try {
+      var res = await fetch('/api/sessions/update-status', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sessionId: sessionId, status: status })
+      });
+      await res.json();
+      capCache = {};
+      updateCapacity();
+      loadSessions();
+    } catch (e) {
+      btn.disabled = false;
+      loadSessions();
+    }
+  }
+
+  // --- Gym-wide busy-ness while booking -------------------------------------
+  // Shows how many sessions (all trainers, anonymous) are already booked at the
+  // time being picked, so a trainer can judge capacity before adding a session.
+  var capCache = {};
+  var CAP_FIRST_HOUR = 5;
+  var CAP_LAST_HOUR = 21;
+
+  function capDayStart(dateStr) {
+    var p = dateStr.split('-');
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 0, 0, 0, 0);
+  }
+
+  function capHourLabel(h) {
+    return (h % 12 || 12) + ' ' + (h >= 12 ? 'PM' : 'AM');
+  }
+
+  function capTimeLabel(ms) {
+    return new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
+
+  async function capFetchDay(dateStr) {
+    if (capCache[dateStr]) return capCache[dateStr];
+    var start = capDayStart(dateStr);
+    var end = new Date(start);
+    end.setDate(end.getDate() + 1);
+    var res = await fetch('/api/sessions/capacity?from=' + start.getTime() + '&to=' + end.getTime());
+    var data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not load.');
+    capCache[dateStr] = data.slots || [];
+    return capCache[dateStr];
+  }
+
+  // Most sessions happening at the same moment within [ss, se).
+  function capPeak(list, ss, se) {
+    var points = [];
+    list.forEach(function(s){
+      points.push([Math.max(s.startTime, ss), 1]);
+      points.push([Math.min(s.endTime, se), -1]);
+    });
+    // At the same instant, process endings before starts so back-to-back sessions don't stack.
+    points.sort(function(a, b){ return a[0] - b[0] || a[1] - b[1]; });
+    var cur = 0, peak = 0;
+    points.forEach(function(p){ cur += p[1]; if (cur > peak) peak = cur; });
+    return peak;
+  }
+
+  async function updateCapacity() {
+    var box = document.getElementById('capBox');
+    var dateStr = document.getElementById('date').value;
+    if (!dateStr) { box.style.display = 'none'; return; }
+    box.style.display = 'block';
+
+    var slots;
+    try {
+      slots = await capFetchDay(dateStr);
+    } catch (e) {
+      document.getElementById('capSummary').textContent = 'Couldn\'t load how busy this day is right now.';
+      document.getElementById('capStrip').innerHTML = '';
+      document.getElementById('capNote').textContent = '';
+      return;
+    }
+    // Ignore a slow response if the date has changed since.
+    if (document.getElementById('date').value !== dateStr) return;
+
+    var day = capDayStart(dateStr);
+    var y = day.getFullYear(), m = day.getMonth(), d = day.getDate();
+    var dayEnd = new Date(y, m, d + 1).getTime();
+
+    var first = CAP_FIRST_HOUR, last = CAP_LAST_HOUR;
+    slots.forEach(function(s){
+      var sh = new Date(Math.max(s.startTime, day.getTime())).getHours();
+      var eh = new Date(Math.min(s.endTime, dayEnd) - 1).getHours();
+      if (sh < first) first = sh;
+      if (eh > last) last = eh;
+    });
+
+    // Selected window (only once a start time is entered).
+    var startVal = document.getElementById('startTime').value;
+    var dur = Number(document.getElementById('duration').value) || 60;
+    var ss = null, se = null;
+    if (startVal) {
+      var hm = startVal.split(':');
+      ss = new Date(y, m, d, Number(hm[0]), Number(hm[1]), 0, 0).getTime();
+      se = ss + dur * 60000;
+    }
+
+    var counts = [];
+    var maxCount = 0;
+    for (var h = first; h <= last; h++) {
+      var hs = new Date(y, m, d, h).getTime();
+      var he = new Date(y, m, d, h + 1).getTime();
+      var n = slots.filter(function(s){ return s.startTime < he && s.endTime > hs; }).length;
+      counts.push({ h: h, hs: hs, he: he, n: n });
+      if (n > maxCount) maxCount = n;
+    }
+
+    document.getElementById('capTitle').textContent = 'How busy the gym is · ' + day.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+
+    var summary = document.getElementById('capSummary');
+    if (ss === null) {
+      summary.innerHTML = 'Pick a start time to see what\'s booked then, or tap an hour below. <strong>' + slots.length + '</strong> session' + (slots.length === 1 ? '' : 's') + ' booked across the gym today.';
+    } else {
+      var overlap = slots.filter(function(s){ return s.startTime < se && s.endTime > ss; });
+      var label = capTimeLabel(ss) + ' – ' + capTimeLabel(se);
+      if (!overlap.length) {
+        summary.innerHTML = '<strong>Nothing else booked</strong> from ' + label + '.';
+      } else {
+        var peak = capPeak(overlap, ss, se);
+        var mine = overlap.filter(function(s){ return s.mine; }).length;
+        summary.innerHTML = '<strong>' + overlap.length + ' session' + (overlap.length === 1 ? '' : 's') + ' booked</strong> during ' + label +
+          ' (' + (peak === 1 ? 'one at a time' : 'up to ' + peak + ' at the same time') + ')' +
+          (mine ? ' · ' + mine + ' of them yours' : '') + '.';
+      }
+    }
+
+    var strip = document.getElementById('capStrip');
+    strip.innerHTML = '';
+    counts.forEach(function(c){
+      var cell = document.createElement('div');
+      var selected = ss !== null && c.hs < se && c.he > ss;
+      cell.className = 'cap-cell' + (selected ? ' sel' : '');
+      var alpha = maxCount ? (0.08 + 0.5 * (c.n / maxCount)) : 0.08;
+      if (c.n > 0) cell.style.background = 'rgba(198,161,91,' + alpha.toFixed(2) + ')';
+      var hh = document.createElement('div'); hh.className = 'cap-h'; hh.textContent = capHourLabel(c.h);
+      var nn = document.createElement('div'); nn.className = 'cap-n'; nn.textContent = String(c.n);
+      cell.appendChild(hh);
+      cell.appendChild(nn);
+      cell.title = c.n + ' session' + (c.n === 1 ? '' : 's') + ' during ' + capHourLabel(c.h);
+      cell.addEventListener('click', function(){
+        document.getElementById('startTime').value = (c.h < 10 ? '0' : '') + c.h + ':00';
+        updateCapacity();
+      });
+      strip.appendChild(cell);
+    });
+
+    var note = 'Counts include every trainer\'s sessions at the gym (names are never shown). Tap an hour to use it as your start time.';
+    if (document.getElementById('repeatWeeks').value !== '1') note += ' Showing the first date only; repeat weeks aren\'t checked.';
+    document.getElementById('capNote').textContent = note;
+  }
+
+  ['date', 'startTime'].forEach(function(id){
+    document.getElementById(id).addEventListener('input', updateCapacity);
+    document.getElementById(id).addEventListener('change', updateCapacity);
+  });
+  ['duration', 'repeatWeeks'].forEach(function(id){
+    document.getElementById(id).addEventListener('change', updateCapacity);
+  });
+
+  document.getElementById('addForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var btn = document.getElementById('addBtn');
+    var errEl = document.getElementById('addError');
+    var okEl = document.getElementById('addOk');
+    errEl.style.display = 'none';
+    okEl.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = 'Adding…';
+    try {
+      var res = await fetch('/api/sessions/create', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          clientName: document.getElementById('clientName').value,
+          clientEmail: document.getElementById('clientEmail').value,
+          date: document.getElementById('date').value,
+          startTime: document.getElementById('startTime').value,
+          durationMinutes: document.getElementById('duration').value,
+          repeatWeeks: document.getElementById('repeatWeeks').value,
+          sessionType: document.getElementById('sessionType').value
+        })
+      });
+      var data = await res.json();
+      if (!res.ok) {
+        errEl.textContent = data.error || 'Could not add session.';
+        errEl.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Add Session';
+        return;
+      }
+      okEl.textContent = data.created + ' session(s) added.';
+      okEl.style.display = 'block';
+      document.getElementById('addForm').reset();
+      syncSessionType();
+      capCache = {};
+      updateCapacity();
+      btn.disabled = false;
+      btn.textContent = 'Add Session';
+      loadSessions();
+    } catch (e) {
+      errEl.textContent = 'Something went wrong. Please try again.';
+      errEl.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Add Session';
+    }
+  });
+
+  function renderCalLink(url) {
+    if (!url) {
+      document.getElementById('calNone').style.display = 'block';
+      document.getElementById('calSet').style.display = 'none';
+      return;
+    }
+    document.getElementById('calNone').style.display = 'none';
+    document.getElementById('calSet').style.display = 'block';
+    document.getElementById('calUrl').value = url;
+  }
+
+  async function loadCalLink() {
+    try {
+      var res = await fetch('/api/trainers/calendar-token');
+      var data = await res.json();
+      if (res.ok) renderCalLink(data.url);
+    } catch (e) {}
+  }
+
+  async function generateCalLink(btn, isRegenerate) {
+    var errEl = document.getElementById('calError');
+    var okEl = document.getElementById('calOk');
+    errEl.style.display = 'none';
+    okEl.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = isRegenerate ? 'Regenerating…' : 'Generating…';
+    try {
+      var res = await fetch('/api/trainers/calendar-token', { method: 'POST' });
+      var data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not create a calendar link.');
+      renderCalLink(data.url);
+      if (isRegenerate) {
+        okEl.textContent = 'New link created. Your old link no longer works — update it in your calendar app.';
+        okEl.style.display = 'block';
+      }
+    } catch (e) {
+      errEl.textContent = e.message || 'Something went wrong. Please try again.';
+      errEl.style.display = 'block';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = isRegenerate ? 'Regenerate Link' : 'Get My Calendar Link';
+    }
+  }
+
+  document.getElementById('calGenerateBtn').addEventListener('click', function(){ generateCalLink(this, false); });
+  document.getElementById('calRegenBtn').addEventListener('click', function(){
+    if (!confirm('Regenerate your calendar link? Your current link will stop working, so you\'ll need to update it in Google/Apple/Outlook afterward.')) return;
+    generateCalLink(this, true);
+  });
+  document.getElementById('calCopyBtn').addEventListener('click', function(){
+    var input = document.getElementById('calUrl');
+    input.select();
+    navigator.clipboard && navigator.clipboard.writeText(input.value);
+    var btn = this;
+    var original = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(function(){ btn.textContent = original; }, 1500);
+  });
+
+  // --- Month-view calendar (separate from the .ics subscription link above) ---
+  var calViewDate = new Date();
+  calViewDate.setDate(1);
+  calViewDate.setHours(0, 0, 0, 0);
+  var calSessions = [];
+  var CAL_STATUS_CLASS = {
+    scheduled: 'cal-chip-scheduled',
+    completed: 'cal-chip-completed',
+    canceled: 'cal-chip-canceled',
+    no_show: 'cal-chip-no_show',
+    payment_failed: 'cal-chip-payment_failed',
+  };
+  var CAL_MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  function calGridBounds(viewDate) {
+    // 6x7 grid: pad back to the Sunday on/before the 1st, then run 42 days.
+    var gridStart = new Date(viewDate.getFullYear(), viewDate.getMonth(), 1);
+    gridStart.setDate(gridStart.getDate() - gridStart.getDay());
+    var gridEnd = new Date(gridStart);
+    gridEnd.setDate(gridEnd.getDate() + 42);
+    return { start: gridStart, end: gridEnd };
+  }
+
+  async function loadCalendarMonth() {
+    var bounds = calGridBounds(calViewDate);
+    document.getElementById('calMonthLabel').textContent = CAL_MONTH_NAMES[calViewDate.getMonth()] + ' ' + calViewDate.getFullYear();
+    try {
+      var res = await fetch('/api/sessions/list?from=' + bounds.start.getTime() + '&to=' + bounds.end.getTime());
+      var data = await res.json();
+      calSessions = res.ok ? (data.sessions || []) : [];
+    } catch (e) {
+      calSessions = [];
+    }
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    var bounds = calGridBounds(calViewDate);
+    var byDay = {};
+    calSessions.forEach(function(s){
+      var key = new Date(s.startTime).toDateString();
+      (byDay[key] = byDay[key] || []).push(s);
+    });
+    var today = new Date().toDateString();
+    var currentMonth = calViewDate.getMonth();
+    var html = '';
+    var d = new Date(bounds.start);
+    for (var i = 0; i < 42; i++) {
+      var key = d.toDateString();
+      var dayList = (byDay[key] || []).slice().sort(function(a,b){ return a.startTime - b.startTime; });
+      var classes = 'cal-day';
+      if (d.getMonth() !== currentMonth) classes += ' other-month';
+      if (key === today) classes += ' today';
+      var chips = dayList.slice(0, 3).map(function(s){
+        var cls = CAL_STATUS_CLASS[s.status] || 'cal-chip-scheduled';
+        var timeLabel = new Date(s.startTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        return '<div class="cal-chip ' + cls + '" title="' + s.clientName.replace(/"/g,'&quot;') + ' — ' + timeLabel + '">' + timeLabel + ' ' + (s.sessionType === 'fitness_assessment' ? 'Assessment: ' : '') + s.clientName + '</div>';
+      }).join('');
+      var more = dayList.length > 3 ? '<div class="cal-more">+' + (dayList.length - 3) + ' more</div>' : '';
+      html += '<div class="' + classes + '"><div class="cal-day-num">' + d.getDate() + '</div>' + chips + more + '</div>';
+      d.setDate(d.getDate() + 1);
+    }
+    document.getElementById('calGrid').innerHTML = html;
+  }
+
+  document.getElementById('calPrevBtn').addEventListener('click', function(){
+    calViewDate.setMonth(calViewDate.getMonth() - 1);
+    loadCalendarMonth();
+  });
+  document.getElementById('calNextBtn').addEventListener('click', function(){
+    calViewDate.setMonth(calViewDate.getMonth() + 1);
+    loadCalendarMonth();
+  });
+  document.getElementById('calTodayBtn').addEventListener('click', function(){
+    calViewDate = new Date();
+    calViewDate.setDate(1);
+    calViewDate.setHours(0, 0, 0, 0);
+    loadCalendarMonth();
+  });
+
+  (async function(){
+    try {
+      var res = await fetch('/api/trainers/me');
+      if (!res.ok) { window.location.href = 'trainer-portal.html'; return; }
+    } catch (e) { window.location.href = 'trainer-portal.html'; return; }
+    // Load which series are active Forever repeats before rendering the
+    // sessions table, so "Stop Repeating" buttons show up on first paint
+    // instead of popping in a moment later.
+    await loadRecurringSeries();
+    loadSessions();
+    loadCalendarMonth();
+    loadCalLink();
+  })();
+
+  document.getElementById('logoutLink').addEventListener('click', async function(e){
+    e.preventDefault();
+    await fetch('/api/trainers/logout', { method: 'POST' });
+    window.location.href = 'trainer-portal.html';
+  });
+</script>
+<script src="trainer-nav.js"></script>
+<script src="trainer-reschedule.js"></script>
+<script src="trainer-google.js"></script>
+</body>
+</html>

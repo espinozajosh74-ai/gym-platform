@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin Dashboard — Apollo Gym</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#0B0E14; --surface:#171B24; --surface-2:#1E2330; --border:#2A3040;
+--text:#F5F6F8; --text-muted:#9AA3B2; --gold:#C6A15B; --navy:#1A2B4C; --ok:#5FCF9C; --err:#F0A0A0;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif;}
+a{color:inherit; text-decoration:none;}
+.main{padding:28px 32px 60px; max-width:1500px;}
+.top{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:22px;}
+h1{font-size:26px; font-weight:800; margin-bottom:4px;}
+.sub{color:var(--text-muted); font-size:14px;}
+.search{position:relative; width:340px; max-width:100%;}
+.search input{width:100%; background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:999px; padding:11px 16px; font:inherit; font-size:14px;}
+.search input:focus{outline:2px solid var(--gold); outline-offset:1px;}
+.results{position:absolute; left:0; right:0; top:48px; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:6px; z-index:40; display:none; box-shadow:0 14px 40px rgba(0,0,0,.5); max-height:380px; overflow-y:auto;}
+.results.open{display:block;}
+.res{display:flex; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:9px; font-size:13.5px;}
+.res:hover{background:var(--surface-2);}
+.res small{display:block; color:var(--text-muted); font-size:12px; margin-top:2px;}
+.res .rt{font-size:11px; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:.5px; white-space:nowrap;}
+.res-empty{padding:12px; color:var(--text-muted); font-size:13px;}
+
+.label{font-size:11.5px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:var(--text-muted); margin:0 0 10px;}
+.tiles{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:26px;}
+.tile{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 18px; display:block;}
+.tile .k{font-size:12px; color:var(--text-muted); font-weight:600; margin-bottom:6px;}
+.tile .v{font-size:28px; font-weight:800; line-height:1.1;}
+.tile .n{font-size:12px; color:var(--text-muted); margin-top:6px;}
+.attn.hot{border-color:var(--gold); background:linear-gradient(180deg, rgba(198,161,91,.10), var(--surface));}
+.attn.hot .v{color:var(--gold);}
+.attn.red.hot{border-color:#B23B3B; background:linear-gradient(180deg, rgba(178,59,59,.14), var(--surface));}
+.attn.red.hot .v{color:var(--err);}
+.attn .clear{color:var(--ok); font-weight:700;}
+a.tile:hover{border-color:var(--gold);}
+
+.actions{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:28px;}
+.qa{display:inline-flex; align-items:center; padding:11px 18px; border-radius:999px; font-weight:700; font-size:13px; border:1px solid var(--border); background:var(--surface); color:var(--text);}
+.qa.primary{background:var(--gold); border-color:var(--gold); color:#181103;}
+.qa:hover{border-color:var(--gold);}
+
+.cols{display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:28px; align-items:start;}
+.sec{margin-bottom:26px;}
+.cards{display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px;}
+.card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 18px; display:block;}
+.card:hover{border-color:var(--gold);}
+.card h3{font-size:14.5px; font-weight:700; margin-bottom:4px;}
+.card p{color:var(--text-muted); font-size:12.5px; line-height:1.45;}
+
+.feed{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px 20px; position:sticky; top:20px;}
+.feed-head{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;}
+.feed-head h2{font-size:15px; font-weight:800;}
+.badge{display:inline-block; margin-left:8px; min-width:22px; text-align:center; font-size:11.5px; font-weight:800; color:#111; background:var(--gold); border-radius:99px; padding:2px 8px; vertical-align:middle;}
+.feed-head button{background:none; border:1px solid var(--border); color:var(--text-muted); border-radius:99px; padding:6px 12px; font:inherit; font-size:12px; font-weight:700; cursor:pointer;}
+.n-item{border-top:1px solid var(--border); padding:10px 0; cursor:pointer;}
+.n-item:first-of-type{border-top:0;}
+.n-row{display:flex; justify-content:space-between; gap:10px; font-size:13px;}
+.n-row b{font-weight:700;}
+.n-item.unread .n-row b::before{content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--gold); margin-right:7px; vertical-align:middle;}
+.n-time{color:var(--text-muted); font-size:11.5px; white-space:nowrap;}
+.n-text{display:none; white-space:pre-wrap; color:var(--text-muted); font-size:12.5px; line-height:1.55; margin-top:8px; background:var(--surface-2); border-radius:10px; padding:10px 12px;}
+.n-item.open .n-text{display:block;}
+.n-empty{color:var(--text-muted); font-size:13px; padding:8px 0;}
+details.quiet{margin-top:10px; border-top:1px solid var(--border); padding-top:10px;}
+details.quiet summary{cursor:pointer; font-size:12.5px; font-weight:700; color:var(--text-muted);}
+.more{margin-top:10px; font-size:12.5px; color:var(--gold); font-weight:700; cursor:pointer;}
+
+@media (max-width:1100px){ .cols{grid-template-columns:1fr;} .feed{position:static; order:-1;} .tiles{grid-template-columns:repeat(2,1fr);} }
+@media (max-width:900px){ .main{padding:70px 16px 50px;} h1{font-size:22px;} .search{width:100%;} }
+@media (max-width:520px){ .tiles{grid-template-columns:1fr 1fr; gap:10px;} .tile .v{font-size:23px;} .actions .qa{flex:1 1 45%; justify-content:center;} }
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="main">
+<div class="top">
+<div><h1>Admin Dashboard</h1><p class="sub" id="greet">What needs your attention today.</p></div>
+<div class="search">
+<input type="search" id="q" placeholder="Find a trainer or client…" autocomplete="off">
+<div class="results" id="results"></div>
+</div>
+</div>
+
+<div class="label">Needs attention</div>
+<div class="tiles" id="attn">
+<a class="tile attn red" id="aFailed" href="admin-money?tab=failed"><div class="k">Failed to bill</div><div class="v">–</div><div class="n">Sessions that could not be charged</div></a>
+<a class="tile attn" id="aLeads" href="#feed"><div class="k">New leads</div><div class="v">–</div><div class="n">Unread in the activity feed</div></a>
+<a class="tile attn red" id="aNoPm" href="admin-people?tab=trainers"><div class="k">Trainers with no payment method</div><div class="v">–</div><div class="n">They cannot be billed</div></a>
+<a class="tile attn" id="aFlags" href="admin-intakes"><div class="k">Flagged client intakes</div><div class="v">–</div><div class="n">Medical clearance or dietitian referral</div></a>
+</div>
+
+<div class="label">Today at a glance</div>
+<div class="tiles" id="stats">
+<a class="tile" href="admin-calendar"><div class="k">Sessions today</div><div class="v" id="sToday">–</div><div class="n" id="sTodayN">All trainers</div></a>
+<a class="tile" href="admin-money?tab=overview"><div class="k">Revenue this month</div><div class="v" id="sRev">–</div><div class="n" id="sRevN">&nbsp;</div></a>
+<a class="tile" href="admin-money?tab=overview"><div class="k">Monthly recurring</div><div class="v" id="sMrr">–</div><div class="n">Memberships and subscriptions</div></a>
+<a class="tile" href="admin-people?tab=clients"><div class="k">Active accounts</div><div class="v" id="sAcc">–</div><div class="n" id="sAccN">&nbsp;</div></a>
+</div>
+
+<div class="label">Quick actions</div>
+<div class="actions">
+<a class="qa primary" href="admin-calendar?add=1">+ Add a session for a trainer</a>
+<a class="qa" href="admin-checkin.html">Check someone in</a>
+<a class="qa" href="admin-pos.html">Ring up a sale</a>
+<a class="qa" href="admin-money?tab=failed">Collect failed charges</a>
+<a class="qa" href="admin-money?tab=credits">Pull a voucher or add credit</a>
+<a class="qa" href="admin-people?tab=invite-trainer">Invite a trainer</a>
+<a class="qa" href="admin-people?tab=invite-client">Invite a client</a>
+</div>
+
+<div class="cols">
+<div>
+<div class="sec"><div class="label">People</div><div class="cards">
+<a class="card" href="admin-team.html"><h3>Team &amp; roles</h3><p>Invite managers and front-desk staff with limited access. Your owner login is unchanged.</p></a>
+<a class="card" href="admin-people"><h3>Trainers &amp; Clients</h3><p>Every account, voucher balances and membership status. Invite new people here.</p></a>
+<a class="card" href="admin-trainer-pages"><h3>Trainer Pages</h3><p>Approve profile pages and set each trainer as Apollo staff or independent.</p></a>
+</div></div>
+
+<div class="sec"><div class="label">Front desk</div><div class="cards">
+<a class="card" href="admin-checkin.html"><h3>Check-in</h3><p>Check clients in by name or code and see who is booked today.</p></a>
+<a class="card" href="admin-pos.html"><h3>Point of sale</h3><p>Sell drop-ins, packs and retail with promo codes and refunds.</p></a>
+<a class="card" href="admin-booking.html"><h3>Online booking</h3><p>Classes, trainer hours, waitlists and who is booked.</p></a>
+</div></div>
+
+<div class="sec"><div class="label">Schedule</div><div class="cards">
+<a class="card" href="admin-calendar"><h3>Sessions Calendar</h3><p>See every trainer's sessions by day, week or month, and add one for any trainer.</p></a>
+
+</div></div>
+
+<div class="sec"><div class="label">Money</div><div class="cards">
+<a class="card" href="admin-money?tab=overview"><h3>Revenue &amp; transactions</h3><p>Revenue, recurring income and the full transaction log with who was charged.</p></a>
+<a class="card" href="admin-money?tab=failed"><h3>Failed to bill</h3><p>Retry, pull a voucher, charge or waive. Also add a session a trainer forgot.</p></a>
+<a class="card" href="admin-money?tab=credits"><h3>Credits &amp; vouchers</h3><p>Adjust a trainer's voucher balance or store credit.</p></a>
+<a class="card" href="admin-money?tab=gifts"><h3>Gift cards</h3><p>See gift cards sold and redeemed.</p></a>
+<a class="card" href="admin-recovery.html"><h3>Payment recovery</h3><p>Automatic retries, reminders and billing holds for failed payments.</p></a>
+<a class="card" href="admin-promos.html"><h3>Promo codes</h3><p>Create discount codes and track referral rewards.</p></a>
+<a class="card" href="admin-payroll.html"><h3>Payroll</h3><p>Trainer commissions or facility fees by pay period.</p></a>
+<a class="card" href="admin-accounting.html"><h3>Accounting export</h3><p>CSV export for QuickBooks or your accountant.</p></a>
+</div></div>
+
+<div class="sec"><div class="label">Growth</div><div class="cards">
+<a class="card" href="admin-pipeline.html"><h3>Lead pipeline</h3><p>Every lead from new to won, with follow-up reminders.</p></a>
+<a class="card" href="admin-automations.html"><h3>Automations</h3><p>Welcome, win-back, low-credit and review emails that run themselves.</p></a>
+<a class="card" href="admin-reports.html"><h3>Reports</h3><p>Revenue, retention, attendance and trainer performance.</p></a>
+
+<a class="card" href="admin-intakes"><h3>Client Intakes</h3><p>Health screens and goals, with medical-clearance and dietitian flags.</p></a>
+
+</div></div>
+
+<div class="sec"><div class="label">Content &amp; system</div><div class="cards">
+<a class="card" href="admin-settings.html"><h3>Settings &amp; setup</h3><p>Business info, services, cancellation rules and templates.</p></a>
+<a class="card" href="admin-app.html"><h3>Client app &amp; shop</h3><p>Your branded installable app and what clients can buy in it.</p></a>
+<a class="card" href="admin-import.html"><h3>Import clients</h3><p>Bring in clients from Mindbody or any CSV.</p></a>
+<a class="card" href="admin-platform.html"><h3>System health</h3><p>What is connected and what still needs setup.</p></a>
+<a class="card" href="admin-resources"><h3>Client Resources</h3><p>Upload the PDF guides clients see in their portal.</p></a>
+<a class="card" href="admin-export"><h3>Backup / Export</h3><p>Download a snapshot of trainer, client and session data.</p></a>
+</div></div>
+</div>
+
+<div class="feed" id="feed">
+<div class="feed-head"><h2>Activity<span class="badge" id="nBadge" style="display:none;"></span></h2><button type="button" id="nSeen">Mark all read</button></div>
+<div id="nList"><div class="n-empty">Loading…</div></div>
+<details class="quiet" id="payBox" style="display:none;"><summary id="paySum">Payments</summary><div id="payList"></div></details>
+<div class="more" id="nMore" style="display:none;">Show older</div>
+</div>
+</div>
+
+<script>
+(function(){
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+function money(c){ return '$' + Math.round((c || 0) / 100).toLocaleString('en-US'); }
+function setTile(id, n, clearText){
+var t = $(id), v = t.querySelector('.v'), note = t.querySelector('.n');
+v.textContent = n;
+if (n > 0) t.classList.add('hot'); else { t.classList.remove('hot'); note.innerHTML = '<span class="clear">' + clearText + '</span>'; }
+}
+function j(u){ return fetch(u).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }); }
+
+// Auth
+fetch('/api/admin/me').then(function(r){ if (!r.ok) location.href = 'admin-login.html'; }).catch(function(){ location.href = 'admin-login.html'; });
+
+// Attention tiles: failed charges + trainers with no payment method
+j('/api/admin/session-billing').then(function(d){
+if (!d) return;
+setTile('aFailed', (d.failed || []).length, 'All clear');
+var no = (d.trainers || []).filter(function(t){ return !t.hasPaymentMethod && !t.comp && !t.unlimited; }).length;
+setTile('aNoPm', no, 'Everyone can be billed');
+});
+
+// Flagged intakes
+j('/api/admin/intakes').then(function(d){
+var list = (d && d.intakes) || [];
+var n = list.filter(function(i){
+var f = i && i.flags;
+if (!f) return false;
+return Array.isArray(f) ? f.length > 0 : Object.keys(f).some(function(k){ return f[k]; });
+}).length;
+setTile('aFlags', d ? n : 0, 'Nothing flagged');
+});
+
+// Revenue + recurring + accounts
+j('/api/admin/billing/summary').then(function(d){
+if (!d) return;
+var rev = d.revenue || {}, ops = d.operations || {}, mrr = d.mrr || {};
+$('sRev').textContent = money(rev.monthToDate);
+if (rev.prevMonthSameDay > 0) {
+var pct = Math.round(((rev.monthToDate - rev.prevMonthSameDay) / rev.prevMonthSameDay) * 100);
+$('sRevN').textContent = (pct >= 0 ? '+' : '') + pct + '% vs. same point last month';
+} else { $('sRevN').textContent = 'Month to date'; }
+$('sMrr').textContent = money(mrr.totalMrrCents);
+$('sAcc').textContent = (ops.activeTrainers || 0) + (ops.activeClients || 0);
+$('sAccN').textContent = (ops.activeTrainers || 0) + ' trainers, ' + (ops.activeClients || 0) + ' clients';
+});
+
+// Sessions today
+(function(){
+var s = new Date(); s.setHours(0, 0, 0, 0);
+var e = new Date(s); e.setDate(e.getDate() + 1);
+j('/api/admin/sessions?from=' + s.getTime() + '&to=' + e.getTime()).then(function(d){
+var list = (d && d.sessions) || [];
+var live = list.filter(function(x){ return x.status !== 'canceled'; });
+$('sToday').textContent = live.length;
+var done = live.filter(function(x){ return x.status === 'completed'; }).length;
+$('sTodayN').textContent = done + ' completed so far';
+});
+})();
+
+// Activity feed: things that need a look first, payments tucked away
+var nData = null, showAll = false;
+function when(ms){ try { return new Date(ms).toLocaleString('en-US', { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }); } catch (e) { return ''; } }
+function row(i, seenAt){
+return '<div class="n-item' + (i.at > seenAt ? ' unread' : '') + '"><div class="n-row"><b>' + esc(i.subject) + '</b><span class="n-time">' + when(i.at) + '</span></div><div class="n-text">' + esc(i.text) + '</div></div>';
+}
+function render(){
+if (!nData) return;
+var items = nData.items || [], seen = nData.seenAt || 0;
+var pay = items.filter(function(i){ return /payment/i.test(i.kind || i.subject); });
+var other = items.filter(function(i){ return pay.indexOf(i) === -1; });
+var leadsUnread = other.filter(function(i){ return /lead/i.test(i.kind || '') && i.at > seen; }).length;
+setTile('aLeads', leadsUnread, 'No new leads');
+var b = $('nBadge'); b.style.display = nData.unread ? 'inline-block' : 'none'; b.textContent = nData.unread;
+var shown = showAll ? other : other.slice(0, 8);
+$('nList').innerHTML = shown.length ? shown.map(function(i){ return row(i, seen); }).join('') : '<div class="n-empty">Nothing new. Leads, new members and cancellations show up here.</div>';
+$('nMore').style.display = (!showAll && other.length > 8) ? 'block' : 'none';
+$('payBox').style.display = pay.length ? 'block' : 'none';
+$('paySum').textContent = 'Payments received (' + pay.length + ')';
+$('payList').innerHTML = pay.slice(0, showAll ? 50 : 10).map(function(i){ return row(i, seen); }).join('');
+Array.prototype.forEach.call(document.querySelectorAll('.n-item'), function(el){ el.addEventListener('click', function(){ el.classList.toggle('open'); }); });
+}
+function load(){ j('/api/admin/notifications').then(function(d){ if (d) { nData = d; render(); } }); }
+$('nMore').addEventListener('click', function(){ showAll = true; render(); });
+$('nSeen').addEventListener('click', function(){
+fetch('/api/admin/notifications', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ seen: true }) }).then(load);
+});
+load(); setInterval(load, 60000);
+
+// Search (trainers + clients), loaded on first focus
+var people = null, loading = false;
+function loadPeople(){
+if (people || loading) return; loading = true;
+Promise.all([j('/api/admin/trainers'), j('/api/admin/clients')]).then(function(r){
+people = [];
+((r[0] && r[0].trainers) || []).forEach(function(t){ people.push({ type:'Trainer', name:t.name || t.email, email:t.email, status:t.status, extra: (t.voucherBalance != null ? t.voucherBalance + ' vouchers' : ''), href:'admin-people?tab=trainers' }); });
+((r[1] && r[1].clients) || []).forEach(function(c){ people.push({ type:'Client', name:c.name || c.email, email:c.email, status:c.status, extra: c.membershipStatus && c.membershipStatus !== 'none' ? c.membershipStatus : '', href:'admin-people?tab=clients' }); });
+loading = false; runSearch();
+});
+}
+function runSearch(){
+var q = $('q').value.trim().toLowerCase(), box = $('results');
+if (!q) { box.classList.remove('open'); return; }
+if (!people) { box.innerHTML = '<div class="res-empty">Loading…</div>'; box.classList.add('open'); return; }
+var hits = people.filter(function(p){ return (p.name + ' ' + p.email).toLowerCase().indexOf(q) !== -1; }).slice(0, 8);
+box.innerHTML = hits.length ? hits.map(function(p){
+return '<a class="res" href="' + p.href + '"><div>' + esc(p.name) + '<small>' + esc(p.email) + ' · ' + esc(p.status || '') + (p.extra ? ' · ' + esc(p.extra) : '') + '</small></div><span class="rt">' + p.type + '</span></a>';
+}).join('') : '<div class="res-empty">No trainer or client matches “' + esc(q) + '”.</div>';
+box.classList.add('open');
+}
+$('q').addEventListener('focus', loadPeople);
+$('q').addEventListener('input', function(){ loadPeople(); runSearch(); });
+document.addEventListener('click', function(e){ if (!e.target.closest('.search')) $('results').classList.remove('open'); });
+
+// Greeting
+var h = new Date().getHours();
+$('greet').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + '. Here is what needs your attention.';
+})();
+</script>
+<script src="admin-nav.js"></script>
+</body>
+</html>

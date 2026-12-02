@@ -1,0 +1,74 @@
+/* Apollo Gym: shared hover / press / focus states for every button and CTA.
+   Loaded on every page with <link rel="stylesheet" href="/ui.css"> just before </head>,
+   after each page's own <style>, so it only adds states the pages don't define. */
+
+:root{ --ui-gold:#C6A15B; }
+
+/* Everything that acts like a button */
+.btn, button, input[type="submit"], input[type="button"],
+a[class*="btn"], a[class*="cta"], a.button, .tool, .program-card, .chip, .pill-btn{
+  transition:filter .15s ease, transform .15s ease, box-shadow .15s ease,
+             background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+@media (hover:hover){
+  /* Filled buttons: brighten, lift, soft gold glow */
+  .btn:hover, button:hover, input[type="submit"]:hover, input[type="button"]:hover,
+  a[class*="btn"]:hover, a[class*="cta"]:hover, a.button:hover{
+    filter:brightness(1.18);
+    transform:translateY(-2px);
+    box-shadow:0 8px 22px rgba(198,161,91,.40);
+    cursor:pointer;
+  }
+
+  /* Outline / ghost / secondary buttons: gold border + text so the change is visible */
+  a[class*="outline"]:hover, button[class*="outline"]:hover,
+  a[class*="ghost"]:hover, button[class*="ghost"]:hover,
+  a.btn-secondary:hover, button.btn-secondary:hover, button.secondary:hover, a.secondary:hover{
+    border-color:var(--ui-gold) !important;
+    color:var(--ui-gold) !important;
+  }
+
+  /* Card-style links (Admin tools, program cards) */
+  .tool:hover, a.card:hover{
+    border-color:var(--ui-gold);
+    background-color:#1E2330;
+    transform:translateY(-2px);
+    box-shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+
+  /* Menu links */
+  nav a:not([class*="btn"]):hover, .nav-links a:hover, .sidebar a:not(.active):hover{
+    color:var(--ui-gold);
+  }
+}
+
+/* Pressed */
+.btn:active, button:active, input[type="submit"]:active, input[type="button"]:active,
+a[class*="btn"]:active, a[class*="cta"]:active, a.button:active{
+  transform:translateY(0);
+  filter:brightness(.95);
+  box-shadow:none;
+}
+
+/* Keyboard focus */
+.btn:focus-visible, button:focus-visible, input[type="submit"]:focus-visible,
+a[class*="btn"]:focus-visible, a[class*="cta"]:focus-visible, .tool:focus-visible{
+  outline:2px solid var(--ui-gold);
+  outline-offset:2px;
+}
+
+/* Disabled buttons never react */
+button:disabled, button[disabled], .btn[disabled], .btn.disabled, input[type="submit"]:disabled{
+  filter:none !important; transform:none !important; box-shadow:none !important; cursor:not-allowed;
+}
+
+/* Small icon controls (menu, close, show/hide) stay still */
+.nav-toggle:hover, .modal-close:hover, button[aria-label*="lose"]:hover, button[aria-label*="menu"]:hover{
+  transform:none; box-shadow:none;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .btn, button, a[class*="btn"], a[class*="cta"], .tool{ transition:none; }
+  .btn:hover, button:hover, a[class*="btn"]:hover, a[class*="cta"]:hover, .tool:hover{ transform:none; }
+}

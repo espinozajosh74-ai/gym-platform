@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Shop</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<style>
+:root{--bg:#0B0E14;--surface:#171B24;--surface-2:#1E2330;--border:#2A3040;--text:#F5F6F8;--muted:#9AA3B2;--gold:#C6A15B;--green:#7BD88F;--red:#F0A0A0}
+*{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--text);font-family:Inter,-apple-system,sans-serif;font-size:15px;padding:18px 16px 30px}
+h1{font-size:22px;font-weight:800;margin-bottom:4px}.sub{color:var(--muted);font-size:13.5px;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px}.card b{font-size:16px}.card p{color:var(--muted);font-size:13.5px;margin:4px 0 12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.price{font-weight:800;font-size:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border-radius:99px;font-weight:700;font-size:13.5px;cursor:pointer;border:1px solid var(--gold);background:var(--gold);color:#181103;font-family:inherit;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--border)}.btn[disabled]{opacity:.5}
+input{background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px 11px;font:inherit;width:100%}
+.msg{margin:10px 0;font-size:14px;display:none}.bal{background:var(--surface-2);border-radius:10px;padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between}
+</style><script src="/brand.js" defer></script></head><body>
+<h1>Shop</h1><p class="sub" id="sub">Packages, memberships and gift cards.</p>
+<div class="bal"><span>Your session credits</span><b id="bal">-</b></div><div class="msg" id="msg"></div>
+<div id="items"></div>
+<div class="card"><p style="margin:0 0 8px">Have a promo code?</p><input id="promo" placeholder="Enter code (optional)"></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},D=null;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function say(t,ok){var m=$('msg');m.textContent=t;m.style.display=t?'block':'none';m.style.color=ok?'var(--green)':'var(--red)'}
+function api(u,b){var o=b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{};return fetch(u,o).then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok){var e=new Error(d.error||'Something went wrong.');e.status=r.status;e.d=d;throw e}return d})})}
+function money(c){return '$'+(c/100).toFixed(c%100?2:0)}
+function draw(){$('bal').textContent=D.credits;$('items').innerHTML=D.items.map(function(i){
+ return '<div class="card"><div class="row"><b>'+esc(i.title)+'</b>'+(i.kind==='credits'?'<span class="price">'+money(i.priceCents||0)+'</span>':'')+'</div><p>'+esc(i.blurb)+(i.kind==='credits'?' ('+i.credits+' session credit'+(i.credits===1?'':'s')+')':'')+'</p>'+
+ (i.kind==='credits'?'<button class="btn" data-buy="'+esc(i.id)+'">Buy now</button>':'<a class="btn ghost" href="'+esc(i.url)+'">View</a>')+'</div>'}).join('')||'<p class="sub">Nothing for sale yet.</p>'}
+function load(){api('/api/clients/shop').then(function(d){D=d;draw()}).catch(function(e){if(e.status===401)location.href='client-portal.html?next=shop.html';else say(e.message)})}
+document.addEventListener('click',function(ev){var id=ev.target.getAttribute&&ev.target.getAttribute('data-buy');if(!id)return;
+ var it=D.items.filter(function(x){return x.id===id})[0];
+ if(!D.hasCard){location.href='billing-setup.html?role=client';return}
+ if(!confirm('Buy '+it.title+' for '+money(it.priceCents||0)+'? '+(D.cardFeeNote||'Your saved payment method will be charged.')))return;
+ ev.target.disabled=true;say('');
+ api('/api/clients/shop/buy',{itemId:id,promoCode:$('promo').value}).then(function(d){D.credits=d.credits;draw();say('Done! Your credits were added.',true)}).catch(function(e){say(e.message);if(e.d&&e.d.needsCard)setTimeout(function(){location.href='billing-setup.html?role=client'},1500)}).then(function(){ev.target.disabled=false})});
+load();
+})();
+</script></body></html>

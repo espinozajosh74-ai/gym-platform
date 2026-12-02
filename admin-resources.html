@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Client Resources — Apollo Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{ --bg:#0B0E14; --surface:#171B24; --surface-2:#1E2330; --border:#2A3040; --text:#F5F6F8; --text-muted:#9AA3B2; --gold:#C6A15B; --bad:#E5675C; --good:#4CB782; }
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif; font-size:14px;}
+a{color:inherit; text-decoration:none;}
+.topbar{display:flex; justify-content:space-between; align-items:center; padding:24px 44px; border-bottom:1px solid var(--border);}
+.logo{font-weight:800; letter-spacing:3px; font-size:15px;}
+.who{display:flex; align-items:center; gap:16px; font-size:13.5px; color:var(--text-muted);}
+.who a{color:var(--gold); font-weight:700;}
+.main{padding:36px 44px; max-width:960px;}
+.back{color:var(--gold); font-weight:600; font-size:13px; display:inline-block; margin-bottom:16px;}
+h1{font-size:26px; font-weight:800; margin-bottom:6px;}
+.sub{color:var(--text-muted); margin-bottom:26px; line-height:1.55;}
+.card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px; margin-bottom:20px;}
+.card h2{font-size:15px; margin-bottom:14px;}
+label{display:block; font-size:12px; color:var(--text-muted); font-weight:600; margin:12px 0 6px;}
+input[type=text], textarea{width:100%; background:var(--surface-2); border:1px solid var(--border); color:var(--text); border-radius:9px; padding:11px 12px; font-family:inherit; font-size:14px;}
+textarea{min-height:64px; resize:vertical;}
+input[type=file]{color:var(--text-muted); font-size:13px;}
+.btn{background:var(--gold); color:#111; border:0; border-radius:10px; padding:11px 18px; font-weight:700; font-size:14px; cursor:pointer; font-family:inherit;}
+.btn.ghost{background:transparent; color:var(--text); border:1px solid var(--border);}
+.btn.small{padding:7px 12px; font-size:12.5px;}
+.btn.danger{background:transparent; color:var(--bad); border:1px solid var(--border);}
+.btn:disabled{opacity:.5; cursor:default;}
+.row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:16px;}
+.msg{font-size:13px;}
+.msg.err{color:var(--bad);} .msg.ok{color:var(--good);}
+.item{display:flex; gap:16px; align-items:flex-start; padding:16px 0; border-bottom:1px solid var(--border);}
+.item:last-child{border-bottom:0;}
+.pdf{flex:0 0 40px; height:48px; border-radius:6px; background:#1A2B4C; color:var(--gold); font-size:10px; font-weight:800; display:flex; align-items:center; justify-content:center;}
+.item .t{font-weight:700; font-size:15px;}
+.item .d{color:var(--text-muted); margin-top:3px; line-height:1.45;}
+.item .m{color:var(--text-muted); font-size:12px; margin-top:6px;}
+.item .acts{margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;}
+.empty{color:var(--text-muted); padding:12px 0;}
+@media (max-width:700px){ .topbar,.main{padding-left:16px; padding-right:16px;} .who span{display:none;} .item{flex-wrap:wrap;} .item .acts{margin-left:56px;} }
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="topbar">
+  <div class="logo">APOLLO ADMIN</div>
+  <div class="who"><span id="whoEmail">Loading…</span><a href="#" id="logoutLink">Log Out</a></div>
+</div>
+<div class="main">
+  <a class="back" href="admin-dashboard.html">← Admin Dashboard</a>
+  <h1>Client Resources</h1>
+  <p class="sub">PDF guides shown in every active client's portal under "My Resources." Files are private: only signed-in clients (and admins) can open them.</p>
+
+  <div class="card">
+    <h2>In the Client Portal now</h2>
+    <div id="list"><p class="empty">Loading…</p></div>
+  </div>
+
+  <div class="card">
+    <h2 id="formTitle">Upload a new resource</h2>
+    <form id="upForm">
+      <input type="hidden" id="replaceId">
+      <label for="title">Title</label>
+      <input type="text" id="title" maxlength="120" placeholder="e.g. Nutrition Starter Kit">
+      <label for="desc">Short description (shows under the title)</label>
+      <textarea id="desc" maxlength="300" placeholder="e.g. 4 core habits, protein guide, grocery list, 10 quick recipes"></textarea>
+      <label for="file">PDF file (max 4 MB)</label>
+      <input type="file" id="file" accept="application/pdf,.pdf">
+      <div class="row">
+        <button class="btn" type="submit" id="upBtn">Upload</button>
+        <button class="btn ghost" type="button" id="cancelReplace" style="display:none;">Cancel</button>
+        <span class="msg" id="upMsg"></span>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+(function(){
+  var API = '/api/admin/client-resources', items = [];
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  var kb = function(n){ return n > 1048576 ? (n/1048576).toFixed(1) + ' MB' : Math.round(n/1024) + ' KB'; };
+
+  (async function(){
+    try {
+      var res = await fetch('/api/admin/me'); if (!res.ok) { location.href = 'admin-login.html'; return; }
+      var d = await res.json(); $('whoEmail').textContent = d.email || ''; load();
+    } catch (e) { location.href = 'admin-login.html'; }
+  })();
+  $('logoutLink').addEventListener('click', async function(e){ e.preventDefault(); await fetch('/api/admin/logout', { method: 'POST' }); location.href = 'admin-login.html'; });
+
+  async function load(){
+    var res = await fetch(API, { cache: 'no-store' }); var d = await res.json(); items = d.resources || [];
+    if (!items.length) { $('list').innerHTML = '<p class="empty">No resources yet. Upload your first PDF below.</p>'; return; }
+    $('list').innerHTML = items.map(function(r, i){
+      return '<div class="item"><div class="pdf">PDF</div><div><div class="t">' + esc(r.title) + '</div><div class="d">' + esc(r.description) + '</div>' +
+        '<div class="m">' + esc(r.filename) + ' · ' + kb(r.sizeBytes || 0) + ' · updated ' + new Date(r.updatedAt).toLocaleDateString() + '</div></div>' +
+        '<div class="acts">' +
+        (i > 0 ? '<button class="btn ghost small" data-up="' + esc(r.id) + '">↑</button>' : '') +
+        '<a class="btn ghost small" target="_blank" href="/api/clients/resources/file?id=' + encodeURIComponent(r.id) + '">Preview</a>' +
+        '<button class="btn ghost small" data-replace="' + esc(r.id) + '">Replace file</button>' +
+        '<button class="btn danger small" data-del="' + esc(r.id) + '">Remove</button></div></div>';
+    }).join('');
+  }
+
+  $('list').addEventListener('click', async function(e){
+    var t = e.target, id;
+    if ((id = t.getAttribute('data-del'))) {
+      if (!confirm('Remove this resource from the Client Portal?')) return;
+      await fetch(API, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: id }) }); load();
+    } else if ((id = t.getAttribute('data-replace'))) {
+      var r = items.find(function(x){ return x.id === id; });
+      $('replaceId').value = id; $('title').value = r.title; $('desc').value = r.description || '';
+      $('formTitle').textContent = 'Replace: ' + r.title; $('upBtn').textContent = 'Upload new version'; $('cancelReplace').style.display = 'inline-block';
+      $('upForm').scrollIntoView({ behavior: 'smooth' });
+    } else if ((id = t.getAttribute('data-up'))) {
+      var i = items.findIndex(function(x){ return x.id === id; });
+      var a = items[i - 1], b = items[i];
+      await Promise.all([
+        fetch(API, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: b.id, order: i - 1 }) }),
+        fetch(API, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: a.id, order: i }) })
+      ]);
+      load();
+    }
+  });
+
+  function resetForm(){ $('upForm').reset(); $('replaceId').value = ''; $('formTitle').textContent = 'Upload a new resource'; $('upBtn').textContent = 'Upload'; $('cancelReplace').style.display = 'none'; }
+  $('cancelReplace').addEventListener('click', resetForm);
+
+  $('upForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var f = $('file').files[0], msg = $('upMsg'); msg.className = 'msg'; msg.textContent = '';
+    if (!f) { msg.className = 'msg err'; msg.textContent = 'Choose a PDF file.'; return; }
+    if (f.size > 4 * 1024 * 1024) { msg.className = 'msg err'; msg.textContent = 'That file is over 4 MB.'; return; }
+    if (!$('replaceId').value && !$('title').value.trim()) { msg.className = 'msg err'; msg.textContent = 'Add a title.'; return; }
+    var reader = new FileReader();
+    $('upBtn').disabled = true; msg.textContent = 'Uploading…';
+    reader.onload = async function(){
+      try {
+        var res = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+          title: $('title').value, description: $('desc').value, filename: f.name, dataBase64: reader.result, replaceId: $('replaceId').value || undefined }) });
+        var d = await res.json();
+        if (!res.ok) throw new Error(d.error || 'Upload failed.');
+        msg.className = 'msg ok'; msg.textContent = 'Uploaded. Clients can see it now.'; resetForm(); load();
+      } catch (err) { msg.className = 'msg err'; msg.textContent = err.message; }
+      finally { $('upBtn').disabled = false; }
+    };
+    reader.readAsDataURL(f);
+  });
+})();
+</script>
+<script src="admin-nav.js"></script>
+</body>
+</html>

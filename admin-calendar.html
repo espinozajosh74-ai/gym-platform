@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Apollo Gym — Admin · Sessions Calendar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#0B0E14; --surface:#171B24; --surface-2:#1E2330; --border:#2A3040;
+--text:#F5F6F8; --text-muted:#9AA3B2; --gold:#C6A15B; --navy:#1A2B4C;
+--success:#2E7D5B; --danger:#B23B3B;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif;}
+a{color:inherit; text-decoration:none;}
+.topbar{display:flex; justify-content:space-between; align-items:center; padding:24px 44px; border-bottom:1px solid var(--border);}
+.logo{font-weight:800; letter-spacing:3px; font-size:15px;}
+.who{display:flex; align-items:center; gap:16px; font-size:13.5px; color:var(--text-muted);}
+.who a{color:var(--gold); font-weight:700;}
+.main{padding:44px; max-width:1180px;}
+h1{font-size:26px; font-weight:800; margin-bottom:8px;}
+.sub{color:var(--text-muted); font-size:14px; margin-bottom:20px;}
+.back{display:inline-block; margin-bottom:20px; font-size:13px; color:var(--text-muted);}
+
+.card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:26px;}
+
+.controls{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; margin-bottom:22px;}
+.view-toggle{display:flex; background:var(--surface-2); border:1px solid var(--border); border-radius:999px; padding:3px;}
+.view-toggle button{background:transparent; border:none; color:var(--text-muted); font-family:inherit; font-weight:700; font-size:12.5px; padding:8px 18px; border-radius:999px; cursor:pointer;}
+.view-toggle button.active{background:var(--gold); color:#181103;}
+.cal-nav{display:flex; align-items:center; gap:10px;}
+.cal-label{font-weight:700; font-size:15px; min-width:190px; text-align:center;}
+.btn{display:inline-flex; align-items:center; justify-content:center; padding:9px 16px; border-radius:999px; font-weight:700; font-size:12.5px; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text); font-family:inherit;}
+select.btn{padding:9px 14px;}
+
+.cal-weekdays{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:6px;}
+.cal-weekdays div{text-align:center; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted);}
+.cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px;}
+.cal-day{background:var(--surface-2); border-radius:8px; padding:6px; min-height:110px; font-size:11px; border:1px solid transparent;}
+.cal-day.other-month{opacity:.35;}
+.cal-day.today{border-color:var(--gold);}
+.cal-day-num{font-weight:700; font-size:12px; margin-bottom:4px;}
+.cal-chip{border-radius:5px; padding:2px 5px; margin-bottom:2px; font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cal-chip-scheduled{background:rgba(198,161,91,.22); color:var(--gold);}
+.cal-chip-completed{background:rgba(46,125,91,.22); color:#5FCF9C;}
+.cal-chip-canceled, .cal-chip-no_show{background:rgba(154,163,178,.18); color:var(--text-muted);}
+.cal-chip-payment_failed{background:rgba(178,59,59,.22); color:#F0A0A0;}
+.cal-more{font-size:10px; color:var(--text-muted); margin-top:2px;}
+
+.week-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:10px;}
+.week-day{background:var(--surface-2); border-radius:10px; padding:12px; min-height:280px; border:1px solid transparent;}
+.week-day.today{border-color:var(--gold);}
+.week-day-head{font-size:12px; font-weight:700; margin-bottom:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px;}
+.week-day-head .num{color:var(--text); font-size:15px; margin-left:4px;}
+.week-chip{border-radius:6px; padding:6px 8px; margin-bottom:6px; font-size:11.5px; line-height:1.4;}
+.week-chip .t{font-weight:700; display:block;}
+.week-chip .n{display:block;}
+.week-empty{color:var(--text-muted); font-size:12px; padding:6px 0;}
+
+table{width:100%; border-collapse:collapse;}
+th{text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); font-weight:700; padding-bottom:12px; border-bottom:1px solid var(--border);}
+td{padding:14px 10px 14px 0; font-size:14px; border-bottom:1px solid var(--border); vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+.tag{font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:999px; display:inline-block;}
+.tag.scheduled{background:rgba(198,161,91,.18); color:var(--gold);}
+.tag.completed{background:rgba(46,125,91,.18); color:#5FCF9C;}
+.tag.canceled{background:rgba(154,163,178,.15); color:var(--text-muted);}
+.tag.no_show{background:rgba(154,163,178,.15); color:var(--text-muted);}
+.tag.payment_failed{background:rgba(178,59,59,.18); color:#F0A0A0;}
+.sched-name{font-weight:600;}
+.sched-time{color:var(--text-muted); font-size:13px;}
+.empty-row{color:var(--text-muted); font-size:13.5px; padding:20px 0;}
+.legend{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px;}
+.legend-item{display:inline-flex; align-items:center; gap:7px; background:var(--surface-2); border:1px solid var(--border); border-radius:999px; padding:5px 12px; font-size:12px; font-weight:600; cursor:pointer; color:var(--text);}
+.legend-item.off{opacity:.4;}
+.legend-dot{width:10px; height:10px; border-radius:50%; display:inline-block;}
+.legend-count{color:var(--text-muted); font-weight:500;}
+.cal-chip,.week-chip{border-left:3px solid var(--tc,transparent);}
+.cal-chip b,.week-chip b{font-weight:700;}
+.cal-chip.is-canceled,.week-chip.is-canceled{text-decoration:line-through; opacity:.6;}
+.week-trainer{font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; margin:8px 0 4px; display:flex; align-items:center; gap:6px;}
+.day-group td{background:var(--surface-2); font-weight:700; font-size:13px; padding:10px;}
+.dayhead-note{font-size:12px; color:var(--text-muted); margin-bottom:12px;}
+@media (max-width:900px){ .week-grid{grid-template-columns:1fr;} .cal-day{min-height:70px;} .cal-chip{display:none;} .controls{flex-direction:column; align-items:stretch;} }
+.btn-gold{background:var(--gold); color:#181103; border-color:var(--gold);}
+.ctl-right{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+.cal-day{cursor:pointer;}
+.as-modal{position:fixed; inset:0; background:rgba(0,0,0,.65); display:flex; align-items:center; justify-content:center; padding:16px; z-index:60; overflow-y:auto;}
+.as-modal[hidden]{display:none;}
+.as-box{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px; width:100%; max-width:560px; margin:auto;}
+.as-box h3{font-size:18px; font-weight:800; margin-bottom:6px;}
+.as-box .muted{color:var(--text-muted); font-size:13px; line-height:1.5; margin-bottom:14px;}
+.as-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+@media (max-width:560px){ .as-grid{grid-template-columns:1fr;} }
+.as-full{grid-column:1/-1;}
+.as-box label{display:block; font-size:11.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:5px;}
+.as-box input,.as-box select,.as-box textarea{width:100%; background:var(--surface-2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:10px 12px; font:inherit; font-size:14px;}
+.as-box textarea{min-height:70px; resize:vertical;}
+.as-box .as-check{display:flex; align-items:center; gap:8px; text-transform:none; letter-spacing:0; font-weight:500; font-size:13px;}
+.as-box .as-check input{width:auto;}
+.as-review{background:var(--surface-2); border:1px solid var(--gold); border-radius:12px; padding:16px; font-size:14px; line-height:1.6; margin-bottom:14px;}
+.as-warn{color:var(--gold); font-weight:700; margin-top:8px;}
+.as-row{display:flex; gap:10px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap;}
+.as-msg{font-size:13.5px; margin-top:10px;}
+.as-ok{color:#5FCF9C;} .as-err{color:#F0A0A0;}
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="topbar">
+<div class="logo">APOLLO ADMIN</div>
+<div class="who"><span id="whoEmail">Loading…</span><a href="#" id="logoutLink">Log Out</a></div>
+</div>
+<div class="main">
+<a class="back" href="admin-dashboard.html">&larr; Dashboard</a>
+<h1>Sessions Calendar</h1>
+<p class="sub">Every trainer's scheduled, completed, and canceled sessions in one place. Use <b>+ Add Session</b> (or click a day in Month view) to put a session on any trainer's calendar.</p>
+
+<div class="card">
+<div class="controls">
+<div class="view-toggle">
+<button type="button" data-view="day">Day</button>
+<button type="button" data-view="week">Week</button>
+<button type="button" data-view="month" class="active">Month</button>
+</div>
+<div class="cal-nav">
+<button class="btn" id="calPrevBtn" type="button">&larr;</button>
+<div class="cal-label" id="calLabel">&nbsp;</div>
+<button class="btn" id="calTodayBtn" type="button">Today</button>
+<button class="btn" id="calNextBtn" type="button">&rarr;</button>
+</div>
+<div class="ctl-right"><button class="btn btn-gold" id="addSessionBtn" type="button">+ Add Session</button><select class="btn" id="trainerFilter"><option value="">All Trainers</option></select></div>
+</div>
+
+<div class="legend" id="legend"></div>
+
+<div id="monthView">
+<div class="cal-weekdays"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+<div class="cal-grid" id="calGrid"></div>
+</div>
+
+<div id="weekView" style="display:none;">
+<div class="week-grid" id="weekGrid"></div>
+</div>
+
+<div id="dayView" style="display:none;">
+<table>
+<thead><tr><th>Time</th><th>Client</th><th>Trainer</th><th>Status</th></tr></thead>
+<tbody id="dayRows"><tr><td colspan="4" class="empty-row">Loading…</td></tr></tbody>
+</table>
+</div>
+</div>
+</div>
+<script>
+var calView = 'month'; // 'day' | 'week' | 'month'
+var calViewDate = new Date();
+var calSessions = [];
+var trainerFilter = '';
+
+var CAL_STATUS_CLASS = {
+scheduled: 'cal-chip-scheduled',
+completed: 'cal-chip-completed',
+canceled: 'cal-chip-canceled',
+no_show: 'cal-chip-no_show',
+payment_failed: 'cal-chip-payment_failed',
+};
+var STATUS_LABEL = { scheduled: 'Scheduled', completed: 'Completed', canceled: 'Canceled', no_show: 'No-Show', payment_failed: 'Payment Failed' };
+var MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+var WEEKDAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+function startOfDay(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+
+function monthGridBounds(viewDate) {
+// 6x7 grid: pad back to the Sunday on/before the 1st, then run 42 days.
+var gridStart = new Date(viewDate.getFullYear(), viewDate.getMonth(), 1);
+gridStart.setDate(gridStart.getDate() - gridStart.getDay());
+var gridEnd = addDays(gridStart, 42);
+return { start: gridStart, end: gridEnd };
+}
+function weekBounds(viewDate) {
+var start = startOfDay(viewDate);
+start.setDate(start.getDate() - start.getDay());
+return { start: start, end: addDays(start, 7) };
+}
+function dayBounds(viewDate) {
+var start = startOfDay(viewDate);
+return { start: start, end: addDays(start, 1) };
+}
+
+function currentBounds() {
+if (calView === 'month') return monthGridBounds(calViewDate);
+if (calView === 'week') return weekBounds(calViewDate);
+return dayBounds(calViewDate);
+}
+
+function updateLabel() {
+var el = document.getElementById('calLabel');
+if (calView === 'month') {
+el.textContent = MONTH_NAMES[calViewDate.getMonth()] + ' ' + calViewDate.getFullYear();
+} else if (calView === 'week') {
+var b = weekBounds(calViewDate);
+var endDisp = addDays(b.end, -1);
+var sameMonth = b.start.getMonth() === endDisp.getMonth();
+var startStr = MONTH_NAMES[b.start.getMonth()].slice(0, 3) + ' ' + b.start.getDate();
+var endStr = (sameMonth ? '' : MONTH_NAMES[endDisp.getMonth()].slice(0, 3) + ' ') + endDisp.getDate();
+el.textContent = startStr + ' – ' + endStr + ', ' + endDisp.getFullYear();
+} else {
+el.textContent = calViewDate.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+}
+}
+
+function fmtTime(ms) {
+return new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+function esc(v) {
+return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+var TRAINER_COLORS = ['#C6A15B','#5FA8F0','#E07A9B','#5FCF9C','#B48CF0','#F09A5F','#4FD1D1','#E0D45F','#F07070','#8FBF5F','#7F9CF5','#D98AE0','#A0A8B8','#F0B35F'];
+var trainerColorMap = {};
+var hiddenTrainers = {};
+function trainerColor(email) {
+if (!trainerColorMap[email]) {
+var n = Object.keys(trainerColorMap).length;
+trainerColorMap[email] = TRAINER_COLORS[n % TRAINER_COLORS.length];
+}
+return trainerColorMap[email];
+}
+function tName(s) { return s.trainerName || s.trainerEmail; }
+function visibleSessions() { return calSessions.filter(function(s) { return !hiddenTrainers[s.trainerEmail]; }); }
+function chipLabel(s) {
+return tName(s) + ' → ' + (s.clientName || 'Client');
+}
+function renderLegend() {
+// One pill per trainer who has sessions in this range, with their count. Click to hide/show.
+var counts = {};
+calSessions.forEach(function(s) {
+if (s.status === 'canceled') return;
+var c = counts[s.trainerEmail] = counts[s.trainerEmail] || { name: tName(s), n: 0 };
+c.n++;
+});
+var emails = Object.keys(counts).sort(function(a, b) { return counts[a].name.localeCompare(counts[b].name); });
+var el = document.getElementById('legend');
+if (!emails.length) { el.innerHTML = '<span class="sched-time">No trainers scheduled in this range.</span>'; return; }
+el.innerHTML = emails.map(function(e) {
+return '<span class="legend-item' + (hiddenTrainers[e] ? ' off' : '') + '" data-email="' + esc(e) + '"><span class="legend-dot" style="background:' + trainerColor(e) + '"></span>' + esc(counts[e].name) + ' <span class="legend-count">' + counts[e].n + ' session' + (counts[e].n === 1 ? '' : 's') + '</span></span>';
+}).join('');
+el.querySelectorAll('.legend-item').forEach(function(it) {
+it.addEventListener('click', function() {
+var e = it.getAttribute('data-email');
+hiddenTrainers[e] = !hiddenTrainers[e];
+render();
+});
+});
+}
+
+async function loadCalendar() {
+var b = currentBounds();
+updateLabel();
+try {
+var qs = 'from=' + b.start.getTime() + '&to=' + b.end.getTime() + (trainerFilter ? '&trainerEmail=' + encodeURIComponent(trainerFilter) : '');
+var res = await fetch('/api/admin/sessions?' + qs);
+if (!res.ok) {
+if (res.status === 401) { window.location.href = 'admin-login.html'; return; }
+calSessions = [];
+} else {
+var data = await res.json();
+calSessions = data.sessions || [];
+}
+} catch (e) {
+calSessions = [];
+}
+render();
+}
+
+function render() {
+renderLegend();
+document.getElementById('monthView').style.display = calView === 'month' ? 'block' : 'none';
+document.getElementById('weekView').style.display = calView === 'week' ? 'block' : 'none';
+document.getElementById('dayView').style.display = calView === 'day' ? 'block' : 'none';
+if (calView === 'month') renderMonth();
+else if (calView === 'week') renderWeek();
+else renderDay();
+}
+
+function renderMonth() {
+var bounds = monthGridBounds(calViewDate);
+var byDay = {};
+visibleSessions().forEach(function(s) {
+var key = new Date(s.startTime).toDateString();
+(byDay[key] = byDay[key] || []).push(s);
+});
+var today = new Date().toDateString();
+var currentMonth = calViewDate.getMonth();
+var html = '';
+var d = new Date(bounds.start);
+for (var i = 0; i < 42; i++) {
+var key = d.toDateString();
+var dayList = (byDay[key] || []).slice().sort(function(a, b) { return a.startTime - b.startTime; });
+var classes = 'cal-day';
+if (d.getMonth() !== currentMonth) classes += ' other-month';
+if (key === today) classes += ' today';
+var chips = dayList.slice(0, 3).map(function(s) {
+var cls = CAL_STATUS_CLASS[s.status] || 'cal-chip-scheduled';
+var label = fmtTime(s.startTime) + ' ' + chipLabel(s);
+return '<div class="cal-chip ' + cls + (s.status === 'canceled' ? ' is-canceled' : '') + '" style="--tc:' + trainerColor(s.trainerEmail) + '" title="' + esc(label) + '">' + esc(fmtTime(s.startTime)) + ' <b>' + esc(tName(s)) + '</b> → ' + esc(s.clientName || 'Client') + '</div>';
+}).join('');
+var more = dayList.length > 3 ? '<div class="cal-more">+' + (dayList.length - 3) + ' more</div>' : '';
+html += '<div class="' + classes + '" data-date="' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '"><div class="cal-day-num">' + d.getDate() + '</div>' + chips + more + '</div>';
+d.setDate(d.getDate() + 1);
+}
+document.getElementById('calGrid').innerHTML = html;
+}
+
+function renderWeek() {
+var bounds = weekBounds(calViewDate);
+var byDay = {};
+visibleSessions().forEach(function(s) {
+var key = new Date(s.startTime).toDateString();
+(byDay[key] = byDay[key] || []).push(s);
+});
+var today = new Date().toDateString();
+var html = '';
+var d = new Date(bounds.start);
+for (var i = 0; i < 7; i++) {
+var key = d.toDateString();
+var dayList = (byDay[key] || []).slice().sort(function(a, b) { return a.startTime - b.startTime; });
+var classes = 'week-day';
+if (key === today) classes += ' today';
+// Group each day's sessions under the trainer working that day.
+var groups = {}, order = [];
+dayList.forEach(function(s) {
+if (!groups[s.trainerEmail]) { groups[s.trainerEmail] = []; order.push(s.trainerEmail); }
+groups[s.trainerEmail].push(s);
+});
+order.sort(function(a, b) { return tName(groups[a][0]).localeCompare(tName(groups[b][0])); });
+var chips = order.map(function(e) {
+var col = trainerColor(e);
+var head = '<div class="week-trainer" style="color:' + col + '"><span class="legend-dot" style="background:' + col + '"></span>' + esc(tName(groups[e][0])) + '</div>';
+return head + groups[e].map(function(s) {
+var cls = CAL_STATUS_CLASS[s.status] || 'cal-chip-scheduled';
+return '<div class="week-chip ' + cls + (s.status === 'canceled' ? ' is-canceled' : '') + '" style="--tc:' + col + '"><span class="t">' + esc(fmtTime(s.startTime)) + ' – ' + esc(fmtTime(s.endTime)) + '</span><span class="n">' + esc(s.clientName || 'Client') + '</span></div>';
+}).join('');
+}).join('') || '<div class="week-empty">No sessions</div>';
+html += '<div class="' + classes + '"><div class="week-day-head">' + WEEKDAY_NAMES[i] + '<span class="num">' + d.getDate() + '</span></div>' + chips + '</div>';
+d.setDate(d.getDate() + 1);
+}
+document.getElementById('weekGrid').innerHTML = html;
+}
+
+function renderDay() {
+var rows = document.getElementById('dayRows');
+var list = visibleSessions().sort(function(a, b) { return a.startTime - b.startTime; });
+if (!list.length) {
+rows.innerHTML = '<tr><td colspan="4" class="empty-row">No sessions scheduled.</td></tr>';
+return;
+}
+// Grouped by trainer so you can see who is working and each client's time.
+var groups = {}, order = [];
+list.forEach(function(s) {
+if (!groups[s.trainerEmail]) { groups[s.trainerEmail] = []; order.push(s.trainerEmail); }
+groups[s.trainerEmail].push(s);
+});
+order.sort(function(a, b) { return tName(groups[a][0]).localeCompare(tName(groups[b][0])); });
+rows.innerHTML = order.map(function(e) {
+var col = trainerColor(e), g = groups[e];
+var first = fmtTime(g[0].startTime), last = fmtTime(g[g.length - 1].endTime);
+var head = '<tr class="day-group"><td colspan="4"><span class="legend-dot" style="background:' + col + ';margin-right:8px"></span>' + esc(tName(g[0])) + ' <span class="legend-count">· ' + g.length + ' session' + (g.length === 1 ? '' : 's') + ', ' + esc(first) + ' – ' + esc(last) + '</span></td></tr>';
+return head + g.map(function(s) {
+return '<tr>' +
+'<td class="sched-time">' + esc(fmtTime(s.startTime)) + ' – ' + esc(fmtTime(s.endTime)) + '</td>' +
+'<td><div class="sched-name">' + esc(s.clientName || 'Client') + '</div>' + (s.clientEmail ? '<div class="sched-time">' + esc(s.clientEmail) + '</div>' : '') + '</td>' +
+'<td>' + esc(tName(s)) + '</td>' +
+'<td><span class="tag ' + esc(s.status) + '">' + esc(STATUS_LABEL[s.status] || s.status) + '</span></td>' +
+'</tr>';
+}).join('');
+}).join('');
+}
+
+document.querySelectorAll('.view-toggle button').forEach(function(btn) {
+btn.addEventListener('click', function() {
+document.querySelectorAll('.view-toggle button').forEach(function(b) { b.classList.remove('active'); });
+btn.classList.add('active');
+calView = btn.getAttribute('data-view');
+loadCalendar();
+});
+});
+
+document.getElementById('calPrevBtn').addEventListener('click', function() {
+if (calView === 'month') calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() - 1, 1);
+else if (calView === 'week') calViewDate = addDays(calViewDate, -7);
+else calViewDate = addDays(calViewDate, -1);
+loadCalendar();
+});
+document.getElementById('calNextBtn').addEventListener('click', function() {
+if (calView === 'month') calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() + 1, 1);
+else if (calView === 'week') calViewDate = addDays(calViewDate, 7);
+else calViewDate = addDays(calViewDate, 1);
+loadCalendar();
+});
+document.getElementById('calTodayBtn').addEventListener('click', function() {
+calViewDate = new Date();
+loadCalendar();
+});
+document.getElementById('trainerFilter').addEventListener('change', function() {
+trainerFilter = this.value;
+loadCalendar();
+});
+
+async function loadTrainerFilter() {
+try {
+var res = await fetch('/api/admin/trainers');
+if (!res.ok) return;
+var data = await res.json();
+var sel = document.getElementById('trainerFilter');
+(data.trainers || []).forEach(function(t) {
+var opt = document.createElement('option');
+opt.value = t.email;
+opt.textContent = t.name || t.email;
+sel.appendChild(opt);
+});
+} catch (e) {}
+}
+
+(async function() {
+try {
+var res = await fetch('/api/admin/me');
+if (!res.ok) { window.location.href = 'admin-login.html'; return; }
+var data = await res.json();
+document.getElementById('whoEmail').textContent = data.email || '';
+} catch (e) {
+window.location.href = 'admin-login.html';
+return;
+}
+await loadTrainerFilter();
+loadCalendar();
+})();
+
+document.getElementById('logoutLink').addEventListener('click', async function(e) {
+e.preventDefault();
+await fetch('/api/admin/logout', { method: 'POST' });
+window.location.href = 'admin-login.html';
+});
+</script>
+<div class="as-modal" id="asModal" hidden><div class="as-box">
+<div id="asStep1"><h3>Add a session for a trainer</h3>
+<p class="muted">Pick a past time and it is billed right now (a voucher first, then their payment method). Pick a future time and it just goes on their calendar and bills itself after it ends. You will review everything before it is saved.</p>
+<form id="asForm" autocomplete="off"><div class="as-grid">
+<div class="as-full"><label for="asTrainer">Trainer</label><select id="asTrainer" required><option value="">Choose a trainer…</option></select><div id="asBal" class="muted" style="margin:6px 0 0;"></div></div>
+<div><label for="asClient">Client name</label><input id="asClient" required maxlength="120"></div>
+<div><label for="asType">Session type</label><select id="asType"><option value="standard">Personal training</option><option value="duet">Duet (2 clients)</option></select></div>
+<div><label for="asDate">Date</label><input type="date" id="asDate" required></div>
+<div><label for="asTime">Start time</label><input type="time" id="asTime" required step="300"></div>
+<div><label for="asMin">Length</label><select id="asMin"><option value="60">60 minutes</option><option value="30">30 minutes</option><option value="90">90 minutes</option></select></div>
+<div id="asMethodBox"><label for="asMethod">How to bill (past sessions)</label><select id="asMethod"><option value="auto">Normal rules: voucher first, then payment method</option><option value="voucher">Pull a voucher only</option><option value="charge">Charge payment method only</option></select></div>
+<div class="as-full"><label for="asNote" id="asNoteLabel">Notes</label><textarea id="asNote" maxlength="500" placeholder="Why this is being added"></textarea></div>
+<div class="as-full" id="asNotifyBox"><label class="as-check"><input type="checkbox" id="asNotify" checked> Email the trainer about this</label></div>
+</div><p class="as-msg as-err" id="asErr"></p>
+<div class="as-row"><button class="btn" type="button" id="asCancel1">Cancel</button><button class="btn btn-gold" type="submit" id="asReview">Review</button></div></form></div>
+<div id="asStep2" hidden><h3>Confirm this session</h3><p class="muted">Nothing is saved or charged until you click Confirm.</p><div class="as-review" id="asSummary"></div><p class="as-msg" id="asMsg"></p>
+<div class="as-row"><button class="btn" type="button" id="asBack">Back</button><button class="btn btn-gold" type="button" id="asConfirm">Confirm &amp; add session</button></div></div>
+</div></div>
+<script>
+(function(){
+var $ = function(id){ return document.getElementById(id); };
+var T = [], pending = null, sending = false;
+function pad(n){ return String(n).padStart(2, "0"); }
+function todayStr(){ var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+async function loadT(){
+  if (T.length) return;
+  try { var r = await fetch("/api/admin/session-billing"); if (!r.ok) return; var d = await r.json(); T = d.trainers || []; } catch (e) { return; }
+  $("asTrainer").innerHTML = "<option value=\"\">Choose a trainer…</option>" + T.map(function(t){ return "<option value=\"" + esc(t.email) + "\">" + esc(t.name) + (t.unlimited ? " (Unlimited)" : "") + "</option>"; }).join("");
+  var f = $("trainerFilter").value; if (f) $("asTrainer").value = f;
+  showBal();
+}
+function showBal(){
+  var t = T.filter(function(x){ return x.email === $("asTrainer").value; })[0];
+  $("asBal").innerHTML = !t ? "" : t.unlimited ? "Unlimited trainer: sessions are included, never charged." : "Balance: " + t.voucherBalance + " x 60-min, " + t.shortVoucherBalance + " x 30-min, " + t.duetVoucherBalance + " x Duet. " + (t.hasPaymentMethod ? (t.paymentMethodType === "us_bank_account" ? "Bank account on file." : "Card on file.") : "<span class=\"as-err\">No payment method on file.</span>");
+}
+function isPast(){ var d = $("asDate").value, t = $("asTime").value; if (!d || !t) return false; return new Date(d + "T" + t).getTime() < Date.now(); }
+function syncPast(){
+  var past = isPast();
+  $("asMethodBox").style.display = past ? "block" : "none";
+  $("asNoteLabel").textContent = past ? "Notes (required: what happened and how you know)" : "Notes (optional)";
+  $("asNotifyBox").style.display = past ? "block" : "none";
+}
+function openModal(date){
+  $("asForm").reset(); $("asErr").textContent = ""; $("asMsg").textContent = ""; pending = null;
+  $("asStep1").hidden = false; $("asStep2").hidden = true;
+  if (date) $("asDate").value = date;
+  $("asConfirm").disabled = false; $("asConfirm").textContent = "Confirm & add session";
+  $("asModal").hidden = false;
+  loadT().then(function(){ var f = $("trainerFilter").value; if (f) $("asTrainer").value = f; showBal(); });
+  syncPast();
+}
+function closeModal(){ $("asModal").hidden = true; }
+function body(){
+  return { action: "add", trainerEmail: $("asTrainer").value, clientName: $("asClient").value.trim(), sessionType: $("asType").value,
+    date: $("asDate").value, time: $("asTime").value, minutes: +$("asMin").value, method: $("asMethod").value,
+    note: $("asNote").value.trim(), notifyTrainer: $("asNotify").checked };
+}
+async function post(b){
+  var r = await fetch("/api/admin/session-billing", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
+  var d = await r.json().catch(function(){ return {}; });
+  return { ok: r.ok, status: r.status, d: d };
+}
+$("addSessionBtn").addEventListener("click", function(){ openModal(""); });
+if (/[?&]add=1/.test(location.search)) setTimeout(function(){ openModal(""); }, 500);
+$("asCancel1").addEventListener("click", closeModal);
+$("asTrainer").addEventListener("change", showBal);
+["asDate","asTime"].forEach(function(id){ $(id).addEventListener("input", syncPast); $(id).addEventListener("change", syncPast); });
+$("calGrid").addEventListener("click", function(e){ var c = e.target.closest(".cal-day"); if (!c) return; openModal(c.getAttribute("data-date")); });
+$("asBack").addEventListener("click", function(){ $("asStep2").hidden = true; $("asStep1").hidden = false; });
+$("asForm").addEventListener("submit", async function(e){
+  e.preventDefault(); $("asErr").textContent = "";
+  var btn = $("asReview"); btn.disabled = true; btn.textContent = "Checking…";
+  var res = await post(body());
+  btn.disabled = false; btn.textContent = "Review";
+  if (!res.ok) { $("asErr").textContent = res.d.error || "Could not review this session."; return; }
+  var d = res.d; pending = body();
+  $("asSummary").innerHTML = "<b>" + esc(d.trainer) + "</b> with <b>" + esc(d.clientName) + "</b><br>" + esc(d.when) + " (" + esc(d.length) + ")<br><br><b>What happens:</b> " + esc(d.outcome) + ((d.overlap && d.overlap.length) ? "<div class=\"as-warn\">Heads up: this trainer already has a session at that time: " + esc(d.overlap.join("; ")) + ". Make sure this is not a duplicate.</div>" : "");
+  $("asMsg").textContent = ""; $("asConfirm").disabled = false; $("asConfirm").textContent = d.future ? "Confirm & add to calendar" : "Confirm & bill now";
+  $("asStep1").hidden = true; $("asStep2").hidden = false;
+});
+$("asConfirm").addEventListener("click", async function(){
+  if (sending || !pending) return; sending = true;
+  var btn = this; btn.disabled = true; btn.textContent = "Working…";
+  var b = pending; b.confirm = true;
+  var res = await post(b); sending = false;
+  var m = $("asMsg");
+  if (res.ok && res.d.session) {
+    m.className = "as-msg " + (res.d.ok ? "as-ok" : "as-err");
+    m.textContent = res.d.ok ? "Done. " + res.d.result : "Added, but billing failed: " + res.d.result + ". It is listed under Failed to bill on the Session Billing page.";
+    pending = null; btn.textContent = "Done";
+    setTimeout(function(){ closeModal(); loadCalendar(); }, res.d.ok ? 1200 : 3500);
+  } else {
+    m.className = "as-msg as-err"; m.textContent = (res.d && (res.d.error || res.d.result)) || "Something went wrong.";
+    btn.disabled = false; btn.textContent = "Try again";
+  }
+});
+$("asModal").addEventListener("click", function(e){ if (e.target === $("asModal") && $("asStep2").hidden) closeModal(); });
+})();
+</script>
+<script src="admin-nav.js"></script>
+</body>
+</html>

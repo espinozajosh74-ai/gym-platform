@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><script src="/brand.js" defer></script></head>
+<body><div id="app"><div class="ax-head"><div><h1>Reports</h1><p class="ax-sub">Retention, revenue per client, class fill, trainer utilization and lead conversion. Built from your bookings, sessions and sales.</p></div><select class="ax-sel" id="days" style="width:auto"><option value="30">Last 30 days</option><option value="60">Last 60 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></div>
+<div class="ax-grid" id="kpi"></div>
+<div class="ax-grid" style="grid-template-columns:repeat(auto-fit,minmax(380px,1fr))">
+<div class="ax-card"><h3>Retention by signup month</h3><div id="cohort"></div></div>
+<div class="ax-card"><h3>Trainer utilization</h3><div id="util"></div></div>
+<div class="ax-card"><h3>Class fill rate</h3><div id="fill"></div></div>
+<div class="ax-card"><h3>Lead pipeline</h3><div id="leads"></div></div></div></div>
+<script src="admin-ui.js"></script>
+<script>AdminUI.boot({title:'Reports',perm:'reports'}).then(function(){var A=AdminUI,pc=function(x){return x==null?'—':Math.round(x*100)+'%'};
+function bar(label,frac,right){return '<div style="margin:9px 0"><div class="ax-flex" style="justify-content:space-between"><span>'+A.esc(label)+'</span><b>'+right+'</b></div><div class="ax-bar"><i style="width:'+Math.round(Math.min(1,Math.max(0,frac||0))*100)+'%"></i></div></div>'}
+function load(){A.api('/api/admin/reports?days='+days.value).then(function(d){var c=d.clients,r=d.revenue;
+ kpi.innerHTML=[['Active clients',c.active,c.total+' total'],['Retention',pc(c.retentionRate),c.retained+' kept of previous period'],['Churn',pc(c.churnRate),c.churned+' went quiet'],['Revenue (tracked)',A.money(r.totalCents),'POS '+A.money(r.posCents)+' · sessions '+A.money(r.sessionCents)],['Per active client',A.money(r.perActiveClientCents),''],['Late cancels',d.attendance.lateCancels,d.attendance.noShows+' no-shows'],['Class fill',pc(d.classes.fillRate),d.classes.occurrences+' classes'],['Lead to won',pc(d.leads.conversion.leadToWon),d.leads.won+' won of '+d.leads.total]].map(function(s){return '<div class="ax-stat"><div class="l">'+s[0]+'</div><div class="v">'+s[1]+'</div><div class="n">'+s[2]+'</div></div>'}).join('');
+ cohort.innerHTML=d.cohorts.length?d.cohorts.map(function(x){return bar(x.month+' ('+x.size+' joined)',x.rate,pc(x.rate)+' still training')}).join(''):'<div class="ax-empty">Not enough data yet.</div>';
+ util.innerHTML=d.trainers.utilization.length?d.trainers.utilization.map(function(x){return bar(x.name+' · '+x.bookedHours+'h of '+x.availableHours+'h',x.utilization,pc(x.utilization))}).join(''):'<div class="ax-empty">Trainers appear here once they publish availability.</div>'+(d.trainers.sessionsByTrainer.length?d.trainers.sessionsByTrainer.map(function(x){return '<div class="ax-flex" style="justify-content:space-between"><span>'+A.esc(x.name)+'</span><b>'+x.sessions+' sessions</b></div>'}).join(''):'');
+ fill.innerHTML=d.classes.byService.length?d.classes.byService.map(function(x){return bar(x.name+' ('+x.classes+' classes)',x.fillRate,pc(x.fillRate))}).join(''):'<div class="ax-empty">No booked classes in this period.</div>';
+ var L=d.leads,st=Object.keys(L.counts);leads.innerHTML=st.map(function(k){return '<div class="ax-flex" style="justify-content:space-between;padding:4px 0"><span>'+k.replace('_',' ')+'</span><b>'+L.counts[k]+'</b></div>'}).join('')+'<div class="ax-muted" style="margin-top:8px">Lead to booked '+pc(L.conversion.leadToBooked)+' · Booked to showed '+pc(L.conversion.bookedToShowed)+' · Won value '+A.money(L.wonValueCents)+'</div>';
+}).catch(function(e){kpi.innerHTML='<div class="ax-empty">'+A.esc(e.message)+'</div>'})}
+days.onchange=load;load();});</script></body></html>

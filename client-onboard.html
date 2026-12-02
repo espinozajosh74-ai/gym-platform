@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Set Your Password — Apollo Gym Client Portal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Finish setting up your Apollo Gym client account.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<header class="site-header">
+<div class="container">
+<nav class="site-nav">
+<a class="logo" href="index.html">APOLLO</a>
+<div class="nav-links">
+
+
+
+
+
+</div>
+<div class="nav-cta">
+<a class="btn btn-outline btn-sm" href="client-portal.html">Log In</a>
+<a class="btn btn-primary btn-sm" href="book-now.html">Book Now</a>
+</div>
+<button class="nav-toggle" onclick="document.getElementById('mmenu').classList.toggle('open')">&#9776;</button>
+</nav>
+<div class="mobile-menu" id="mmenu">
+
+
+
+
+
+
+
+<a href="contact.html">Contact</a>
+<a href="trainer-portal.html">Trainer Portal</a>
+<a href="client-portal.html">Client Portal</a><a href="admin-login.html">Admin</a>
+</div>
+</div>
+</header>
+
+<section class="hero compact">
+<div class="container-narrow" style="text-align:center;">
+<div class="eyebrow">Client Portal · Welcome</div>
+<h1>Set your password to finish setup.</h1>
+<p class="sub" style="margin:16px auto 0;">You've been invited to join the Apollo Gym Client Portal. Choose a password to activate your account.</p>
+</div>
+</section>
+<section class="section" style="padding-top:0;">
+<div class="container-narrow">
+<form class="card" id="onboardForm" style="max-width:420px; margin:0 auto;">
+<div class="field"><label>Email</label><input type="email" id="email" readonly style="opacity:.7;"></div>
+<div class="field"><label>New Password</label><input type="password" id="password" required minlength="8" placeholder="At least 8 characters"></div>
+<div class="field"><label>Confirm Password</label><input type="password" id="password2" required minlength="8" placeholder="Re-enter password"></div>
+<p id="msg" style="font-size:13px; margin:-6px 0 14px; display:none;"></p>
+<button class="btn btn-primary btn-block" type="submit" id="submitBtn">Activate Account</button>
+</form>
+<p id="invalidLink" style="text-align:center; color:var(--text-muted); font-size:13.5px; margin-top:24px; display:none;">This invite link is missing information. Ask Apollo Gym to resend your invite.</p>
+</div>
+</section>
+
+<footer class="site-footer">
+<div class="container">
+<div class="footer-grid">
+<div>
+<div class="logo" style="margin-bottom:14px;">APOLLO</div>
+<p style="color:var(--text-muted); font-size:14px; max-width:260px; line-height:1.6;">Boutique personal training and recovery, built around results.</p>
+</div>
+
+<div>
+<h4>Company</h4>
+
+
+
+<a href="contact.html">Contact</a>
+
+</div>
+<div>
+<h4>Account</h4>
+<a href="trainer-portal.html">Trainer Portal</a>
+<a href="client-portal.html">Client Portal</a><a href="admin-login.html">Admin</a>
+<a href="privacy.html">Privacy</a>
+<a href="terms.html">Terms</a>
+</div>
+</div>
+<div class="footer-bottom">
+<span>&copy; 2026 Apollo Gym. All rights reserved.</span>
+<span>gym.invalid</span>
+</div>
+</div>
+</footer>
+
+<script>
+var params = new URLSearchParams(window.location.search);
+var token = params.get('token');
+var email = params.get('email');
+
+if (!token || !email) {
+  document.getElementById('onboardForm').style.display = 'none';
+  document.getElementById('invalidLink').style.display = 'block';
+} else {
+  document.getElementById('email').value = email;
+}
+
+document.getElementById('onboardForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  var msg = document.getElementById('msg');
+  var btn = document.getElementById('submitBtn');
+  var p1 = document.getElementById('password').value;
+  var p2 = document.getElementById('password2').value;
+  msg.style.display = 'none';
+
+  if (p1 !== p2) {
+    msg.textContent = 'Passwords do not match.';
+    msg.style.color = '#D9534F';
+    msg.style.display = 'block';
+    return;
+  }
+
+  btn.textContent = 'Activating…';
+  btn.disabled = true;
+  try {
+    var res = await fetch('/api/clients/accept-invite', {
+      method: 'POST',
+      headers: {'content-type':'application/json'},
+      body: JSON.stringify({ email: email, token: token, password: p1 })
+    });
+    var data = await res.json();
+    if (!res.ok) {
+      msg.textContent = data.error || 'Something went wrong.';
+      msg.style.color = '#D9534F';
+      msg.style.display = 'block';
+      btn.textContent = 'Activate Account';
+      btn.disabled = false;
+      return;
+    }
+    msg.textContent = 'Account activated. Redirecting to log in…';
+    msg.style.color = '#2E7D5B';
+    msg.style.display = 'block';
+    setTimeout(function(){ window.location.href = 'client-portal.html'; }, 1200);
+  } catch (err) {
+    msg.textContent = 'Something went wrong. Please try again.';
+    msg.style.color = '#D9534F';
+    msg.style.display = 'block';
+    btn.textContent = 'Activate Account';
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

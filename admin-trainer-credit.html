@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Trainer Credit &mdash; Apollo Gym Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;color:#171B24;background:#F5F6F8;}
+h1{font-size:20px;}
+.card{background:#fff;border:1px solid #E2E4E8;border-radius:12px;padding:24px;margin-top:16px;}
+label{display:block;font-size:13px;font-weight:600;margin-top:14px;margin-bottom:4px;color:#444;}
+input{width:100%;padding:9px 10px;border:1px solid #ccc;border-radius:8px;font-size:14px;box-sizing:border-box;}
+button{margin-top:16px;background:#171B24;color:#fff;border:none;border-radius:8px;padding:12px 20px;font-size:15px;font-weight:600;cursor:pointer;width:100%;}
+button.go{background:#1B7F3B;}
+button:disabled{opacity:.5;cursor:default;}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;}
+td,th{text-align:left;padding:6px 4px;border-bottom:1px solid #eee;}
+.sum{margin-top:14px;font-size:14px;line-height:1.7;}
+.note{font-size:12.5px;color:#666;margin-top:6px;}
+#result{margin-top:16px;padding:12px;border-radius:8px;font-size:13px;white-space:pre-wrap;word-break:break-word;display:none;}
+#result.ok{display:block;background:#E7F6EC;color:#1B5E32;}
+#result.err{display:block;background:#FDECEC;color:#9A1C1C;}
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<h1>Credit a trainer's single-session charges toward Unlimited</h1>
+<p class="note">Requires an active admin session. Step 1 shows a preview and changes nothing. Step 2 issues the credit to the trainer's Stripe balance, and it is applied automatically to their Unlimited membership invoice, so they only pay the difference. No refunds needed.</p>
+<div class="card">
+<label>Trainer email</label>
+<input id="f-email" value="jbergeron27@gmail.com">
+<label>Count charges from (leave as the 1st of this month, or change)</label>
+<input id="f-since" type="date">
+<button id="b-prev" onclick="run(false)">Step 1: Preview</button>
+<div id="preview"></div>
+<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:16px;"><input id="f-start" type="checkbox" checked style="width:auto;"> Also start the recurring Unlimited membership now (charges her saved payment method for the amount after the credit)</label>
+<button id="b-apply" class="go" style="display:none;" onclick="run(true)">Step 2: Issue credit and start Unlimited</button>
+<div id="result"></div>
+</div>
+<script>
+var d = new Date(); d.setDate(1);
+document.getElementById("f-since").value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-01";
+function money(c) { return "$" + (c / 100).toFixed(2); }
+async function run(confirm) {
+  var res$ = document.getElementById("result"), prev = document.getElementById("preview"), applyBtn = document.getElementById("b-apply"), prevBtn = document.getElementById("b-prev");
+  res$.className = ""; res$.style.display = "none";
+  var start = document.getElementById("f-start").checked;
+  if (confirm && !window.confirm(start ? "Issue the credit AND charge the trainer's saved payment method for the Unlimited membership (amount after credit)? This starts monthly recurring billing and cannot be undone from here." : "Issue this credit to the trainer's Stripe balance? This cannot be undone from here.")) return;
+  prevBtn.disabled = true; applyBtn.disabled = true;
+  try {
+    var r = await fetch("/api/admin/trainer-credit", {
+      method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: document.getElementById("f-email").value.trim(), since: document.getElementById("f-since").value, confirm: confirm, startMembership: confirm && start })
+    });
+    var data = await r.json().catch(function () { return {}; });
+    if (confirm && data.issued) {
+      var msg = "Credit issued: " + money(data.creditCents) + " (Stripe balance transaction " + data.balanceTransactionId + ")\n";
+      if (data.membershipStarted) msg += "Unlimited membership started. Charged now: " + money(data.chargedCents || 0) + ". It renews monthly automatically; next billing around " + (data.nextBillingAt ? new Date(data.nextBillingAt).toLocaleDateString() : "one month from today") + ". She does not need to do anything in her portal.";
+      else if (start) msg += "Membership was NOT started: " + (data.membershipError || "unknown reason");
+      else msg += "Membership not started (box unchecked).";
+      res$.className = (start && !data.membershipStarted) ? "err" : "ok"; res$.style.display = "block"; res$.textContent = msg; applyBtn.style.display = "none";
+      return;
+    }
+    if (!r.ok) { res$.className = "err"; res$.style.display = "block"; res$.textContent = "Error (" + r.status + "): " + (data.error || "Unknown error"); applyBtn.style.display = "none"; return; }
+    var rows = (data.charges || []).map(function (c) {
+      return "<tr><td>" + new Date(c.when).toLocaleString() + "</td><td>" + c.description.replace(/</g, "&lt;") + "</td><td>" + money(c.paidCents) + "</td><td>" + (c.alreadyCredited ? "already credited" : "to credit") + "</td></tr>";
+    }).join("");
+    prev.innerHTML = "<div class='sum'><b>" + (data.trainer || "") + "</b> (" + (data.paymentMethodType || "no payment type") + ")<br>" +
+      "Membership status: " + (data.membershipStatus || "none") + "<br>" +
+      "Unlimited price" + (data.foundingRate ? " (founding rate)" : "") + ": " + money(data.unlimitedPriceCents) + "/mo<br>" +
+      "Credit " + (data.issued ? "just issued" : "to issue") + ": <b>" + money(data.issued ? data.creditCents : data.creditToIssueCents) + "</b>" +
+      (data.existingCreditCents ? "<br>Existing credit on file: " + money(data.existingCreditCents) : "") + "<br>" +
+      "Estimated first Unlimited invoice after credit: <b>" + money(data.estimatedFirstInvoiceCents) + "</b></div>" +
+      "<table><tr><th>When</th><th>Charge</th><th>Paid</th><th></th></tr>" + rows + "</table>";
+    if (confirm) {
+      res$.className = "ok"; res$.style.display = "block";
+      res$.textContent = "Credit issued: " + money(data.creditCents) + "\nStripe balance transaction: " + data.balanceTransactionId + "\nThe trainer can now start Unlimited from their portal and will only be charged the difference.";
+      applyBtn.style.display = "none";
+    } else {
+      applyBtn.style.display = data.creditToIssueCents > 0 ? "block" : "none";
+      applyBtn.disabled = false;
+      if (!(data.creditToIssueCents > 0)) { res$.className = "err"; res$.style.display = "block"; res$.textContent = "Nothing left to credit for this trainer in this period."; }
+    }
+  } catch (e) {
+    res$.className = "err"; res$.style.display = "block"; res$.textContent = "Request failed: " + e.message;
+  } finally { prevBtn.disabled = false; }
+}
+</script>
+<script src="admin-nav.js"></script>
+</body>
+</html>

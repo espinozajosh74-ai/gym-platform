@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Referrals — Apollo Trainer Portal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0E14; --surface:#171B24; --surface-2:#1E2330; --border:#2A3040;
+    --text:#F5F6F8; --text-muted:#9AA3B2; --gold:#C6A15B; --navy:#1A2B4C;
+    --success:#2E7D5B; --danger:#B23B3B;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif;}
+  a{color:inherit; text-decoration:none;}
+  .app{display:grid; grid-template-columns:240px 1fr; min-height:100vh;}
+  @media (max-width:820px){ .app{grid-template-columns:1fr;} .sidebar{display:none;} }
+  .sidebar{background:var(--surface); border-right:1px solid var(--border); padding:28px 20px; display:flex; flex-direction:column;}
+  .sidebar .logo{font-weight:800; letter-spacing:3px; font-size:15px; margin-bottom:40px; padding:0 8px;}
+  .sidebar nav a{display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:10px; color:var(--text-muted); font-size:14px; font-weight:600; margin-bottom:4px;}
+  .sidebar nav a.active{background:var(--surface-2); color:var(--text);}
+  .sidebar .bottom{margin-top:auto; font-size:13px; color:var(--text-muted); padding:0 8px;}
+  .main{padding:36px 44px; max-width:1100px;}
+  @media (max-width:600px){ .main{padding:28px 16px;} }
+  .topbar{margin-bottom:28px;}
+  .topbar h1{font-size:24px; font-weight:800; margin-bottom:6px;}
+  .topbar p{color:var(--text-muted); font-size:14px; line-height:1.5; max-width:640px;}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-bottom:22px;}
+  @media (max-width:980px){ .grid{grid-template-columns:1fr;} }
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:26px; min-width:0;}
+  .eyebrow{font-size:12px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:var(--gold); margin-bottom:8px;}
+  .card h2{font-size:19px; font-weight:800; margin-bottom:6px;}
+  .card p.sub{color:var(--text-muted); font-size:13.5px; line-height:1.55; margin-bottom:14px;}
+  .reward{display:inline-block; background:rgba(198,161,91,.14); color:var(--gold); font-weight:700; font-size:13px; border-radius:999px; padding:5px 12px; margin-bottom:16px;}
+  .linkbox{display:flex; gap:8px; align-items:stretch;}
+  .linkbox input{flex:1; min-width:0; font-family:ui-monospace,Menlo,monospace; font-size:12.5px;}
+  label{display:block; font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; margin:14px 0 6px;}
+  input[type=text], input[type=email], input[type=tel]{width:100%; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; color:var(--text); font-size:14px; font-family:inherit;}
+  .check{display:flex; gap:10px; align-items:flex-start; margin-top:14px; font-size:13px; color:var(--text-muted); text-transform:none; letter-spacing:0; font-weight:500;}
+  .check input{margin-top:3px;}
+  .btn{display:inline-flex; align-items:center; justify-content:center; padding:12px 20px; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer; border:1px solid transparent; font-family:inherit;}
+  .btn-primary{background:var(--gold); color:#181103;}
+  .btn-outline{background:transparent; color:var(--text); border-color:var(--border);}
+  .btn:disabled{opacity:.6; cursor:default;}
+  .btn-block{width:100%; margin-top:18px;}
+  .msg{font-size:13px; margin-top:12px; display:none;}
+  .msg.ok{color:#5FCF9C;} .msg.err{color:#F0A0A0;}
+  .divider{border:0; border-top:1px solid var(--border); margin:22px 0;}
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  th{text-align:left; color:var(--text-muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.5px; padding:8px 0; border-bottom:1px solid var(--border);}
+  td{padding:10px 0; border-bottom:1px solid var(--border);}
+  td.r, th.r{text-align:right;}
+  .empty{color:var(--text-muted); font-size:13.5px; padding:10px 0;}
+  .pill{font-size:12px; font-weight:700; border-radius:999px; padding:3px 10px; background:var(--surface-2); color:var(--text-muted); white-space:nowrap;}
+  .pill.gold{background:rgba(198,161,91,.14); color:var(--gold);}
+  a:focus-visible, button:focus-visible, input:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="logo">APOLLO</div>
+    <nav>
+      <a href="trainer-dashboard.html">&#127968; Dashboard</a>
+      <a href="trainer-schedule.html">&#128197; Schedule</a>
+      <a href="trainer-vouchers.html">&#127903; Vouchers</a>
+      <a href="billing-setup.html?role=trainer">&#128179; Billing</a>
+      <a href="trainer-referrals.html" class="active" id="referralsLink">&#129309; Referrals</a>
+      <a href="#" id="logoutLink">&#128682; Log Out</a>
+    </nav>
+    <div class="bottom"><a href="index.html" style="color:var(--text-muted);">&larr; Back to site</a><br><br>Apollo Gym<br>Trainer Portal</div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h1>Referrals</h1>
+      <p>Share Apollo with people you know and earn credit toward your facility fees. Your own clients always stay yours.</p>
+    </div>
+
+    <div class="grid">
+      <!-- Client referrals: 6-Week Longevity Reset -->
+      <div class="card">
+        <div class="eyebrow">Refer a client</div>
+        <h2>6-Week Longevity Reset</h2>
+        <p class="sub">Know someone who'd do well in small group training? The New Year cohort starts Monday, January 4 ($497). Good fits: clients' spouses and friends, or anyone not ready for 1:1.</p>
+        <div class="reward">$100 facility credit when they join</div>
+
+        <label for="resetLink">Your Reset referral link</label>
+        <div class="linkbox">
+          <input type="text" id="resetLink" readonly value="Loading…">
+          <button class="btn btn-outline" type="button" id="copyReset">Copy</button>
+        </div>
+        <p class="msg ok" id="copyResetMsg">Copied. Text or post it anywhere.</p>
+
+        <hr class="divider">
+
+        <form id="referForm" novalidate>
+          <h2 style="font-size:16px;">Or send us their info</h2>
+          <p class="sub" style="margin-bottom:0;">We'll email them the Reset details from Apollo and follow up. They're added to our lead list with your name on it.</p>
+          <label for="refName">Their full name</label>
+          <input type="text" id="refName" autocomplete="off" required>
+          <label for="refEmail">Their email</label>
+          <input type="email" id="refEmail" autocomplete="off" required>
+          <label for="refPhone">Their mobile phone</label>
+          <input type="tel" id="refPhone" autocomplete="off" placeholder="(818) 555-0123" required>
+          <label class="check"><input type="checkbox" id="refConsent"> They told me it's OK for Apollo Gym to contact them about the Reset.</label>
+          <button class="btn btn-primary btn-block" type="submit" id="referBtn">Send Referral</button>
+          <p class="msg" id="referMsg"></p>
+        </form>
+      </div>
+
+      <!-- Trainer referrals: Unlimited -->
+      <div class="card">
+        <div class="eyebrow">Refer a trainer</div>
+        <h2>Full-time trainers (Unlimited)</h2>
+        <p class="sub">Know a trainer with 10+ sessions a week? Send them your link to apply. When they start the Unlimited membership, you earn the credit.</p>
+        <div class="reward" id="trainerReward">$250 credit when they start Unlimited</div>
+
+        <label for="trainerLink">Your trainer referral link</label>
+        <div class="linkbox">
+          <input type="text" id="trainerLink" readonly value="Loading…">
+          <button class="btn btn-outline" type="button" id="copyTrainer">Copy</button>
+        </div>
+        <p class="msg ok" id="copyTrainerMsg">Copied. Send it to the trainer.</p>
+
+        <hr class="divider">
+        <h2 style="font-size:16px;">Trainers you've referred</h2>
+        <div id="trainerList"><p class="empty">Loading…</p></div>
+        <p class="sub" style="margin-top:12px;" id="trainerEarned"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">Your client referrals</div>
+      <h2>People you've sent to the Reset</h2>
+      <div id="clientList" style="margin-top:8px;"><p class="empty">Loading…</p></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function fmtDate(ms){ return ms ? new Date(ms).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) : '—'; }
+function money(c){ return '$' + Math.round((c || 0) / 100).toLocaleString(); }
+
+function copyFrom(inputId, msgId){
+  var input = document.getElementById(inputId);
+  var msg = document.getElementById(msgId);
+  function done(){ msg.style.display = 'block'; setTimeout(function(){ msg.style.display = 'none'; }, 2500); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(input.value).then(done, function(){ input.select(); document.execCommand('copy'); done(); });
+  } else { input.select(); document.execCommand('copy'); done(); }
+}
+document.getElementById('copyReset').addEventListener('click', function(){ copyFrom('resetLink', 'copyResetMsg'); });
+document.getElementById('copyTrainer').addEventListener('click', function(){ copyFrom('trainerLink', 'copyTrainerMsg'); });
+
+document.getElementById('logoutLink').addEventListener('click', async function(e){
+  e.preventDefault();
+  await fetch('/api/trainers/logout', { method: 'POST' });
+  window.location.href = 'trainer-portal.html';
+});
+
+function renderClients(list){
+  var el = document.getElementById('clientList');
+  if (!list || !list.length) { el.innerHTML = '<p class="empty">No client referrals yet. Share your link or send us someone\'s info above.</p>'; return; }
+  el.innerHTML = '<table><thead><tr><th>Name</th><th>Referred</th><th class="r">Status</th></tr></thead><tbody>' +
+    list.map(function(r){ return '<tr><td>' + esc(r.name) + '</td><td>' + fmtDate(r.createdAt) + '</td><td class="r"><span class="pill' + (/join/i.test(r.status) ? ' gold' : '') + '">' + esc(r.status) + '</span></td></tr>'; }).join('') +
+    '</tbody></table>';
+}
+
+async function loadClients(){
+  var res = await fetch('/api/trainers/refer-client');
+  if (res.status === 401) { window.location.href = 'trainer-portal.html'; return; }
+  var d = await res.json().catch(function(){ return {}; });
+  document.getElementById('resetLink').value = d.link || 'https://gym.invalid/longevity-reset.html';
+  renderClients(d.referrals || []);
+}
+
+async function loadTrainers(){
+  try {
+    var res = await fetch('/api/trainers/referrals');
+    var d = await res.json();
+    if (!res.ok) throw new Error();
+    document.getElementById('trainerLink').value = d.link || '';
+    if (d.creditPerReferralCents) document.getElementById('trainerReward').textContent = money(d.creditPerReferralCents) + ' credit when they start Unlimited';
+    var list = d.referrals || [];
+    document.getElementById('trainerList').innerHTML = list.length
+      ? '<table><thead><tr><th>Trainer</th><th>Applied</th><th class="r">Stage</th></tr></thead><tbody>' +
+        list.map(function(r){ return '<tr><td>' + esc(r.name) + '</td><td>' + fmtDate(r.appliedAt) + '</td><td class="r"><span class="pill' + (/Unlimited/.test(r.stage) ? ' gold' : '') + '">' + esc(r.stage) + '</span></td></tr>'; }).join('') + '</tbody></table>'
+      : '<p class="empty">No trainer referrals yet.</p>';
+    document.getElementById('trainerEarned').textContent = d.totalEarnedCents ? 'Credit earned so far: ' + money(d.totalEarnedCents) : '';
+  } catch (e) {
+    document.getElementById('trainerLink').value = 'Could not load your link. Refresh to try again.';
+    document.getElementById('trainerList').innerHTML = '';
+  }
+}
+
+document.getElementById('referForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  var msg = document.getElementById('referMsg');
+  var btn = document.getElementById('referBtn');
+  msg.style.display = 'none'; msg.className = 'msg';
+  var name = document.getElementById('refName').value.trim();
+  var email = document.getElementById('refEmail').value.trim();
+  var phone = document.getElementById('refPhone').value.trim();
+  var consent = document.getElementById('refConsent').checked;
+  function fail(t){ msg.textContent = t; msg.className = 'msg err'; msg.style.display = 'block'; }
+  if (!name || email.indexOf('@') < 1 || phone.replace(/\D/g, '').length < 10) return fail('Enter their name, a valid email and a 10-digit phone number.');
+  if (!consent) return fail('Please confirm they said it\'s OK for Apollo to reach out.');
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    var res = await fetch('/api/trainers/refer-client', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: name, email: email, phone: phone, consent: true })
+    });
+    var d = await res.json().catch(function(){ return {}; });
+    if (!res.ok) throw new Error(d.error || 'Could not send the referral. Please try again.');
+    document.getElementById('referForm').reset();
+    msg.textContent = 'Thanks! ' + d.name + ' is on our list. We just emailed them the Reset details.';
+    msg.className = 'msg ok'; msg.style.display = 'block';
+    loadClients();
+  } catch (err) { fail(err.message); }
+  btn.disabled = false; btn.textContent = 'Send Referral';
+});
+
+loadClients();
+loadTrainers();
+</script>
+<script src="trainer-nav.js" defer></script>
+</body>
+</html>

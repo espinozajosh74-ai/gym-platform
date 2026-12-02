@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Trainer Portal — Apollo Gym</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Apollo Gym Trainer Portal login.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<header class="site-header">
+<div class="container">
+<nav class="site-nav">
+<a class="logo" href="index.html">APOLLO</a>
+<div class="nav-links">
+
+
+
+
+
+</div>
+<div class="nav-cta">
+<a class="btn btn-outline btn-sm" href="client-portal.html">Log In</a>
+<a class="btn btn-primary btn-sm" href="book-now.html">Book Now</a>
+</div>
+<button class="nav-toggle" onclick="document.getElementById('mmenu').classList.toggle('open')">&#9776;</button>
+</nav>
+<div class="mobile-menu" id="mmenu">
+
+
+
+
+
+
+
+<a href="contact.html">Contact</a>
+<a href="trainer-portal.html">Trainer Portal</a>
+<a href="client-portal.html">Client Portal</a><a href="admin-login.html">Admin</a>
+</div>
+</div>
+</header>
+
+<section class="hero compact">
+<div class="container-narrow" style="text-align:center;">
+<div class="eyebrow">Trainer Portal</div>
+<h1>Log in to manage your schedule and billing.</h1>
+<p class="sub" style="margin:16px auto 0;">Check your voucher balance, buy session packages, manage your schedule, and update your payment method.</p>
+</div>
+</section>
+<section class="section" style="padding-top:0;">
+<div class="container-narrow">
+<form class="card" id="loginForm" style="max-width:420px; margin:0 auto;">
+<div class="field"><label>Email</label><input type="email" id="email" required placeholder="trainer@example.com"></div>
+<div class="field"><label>Password</label><input type="password" id="password" required placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"></div>
+<p id="loginError" style="color:#D9534F; font-size:13px; margin:-6px 0 14px; display:none;"></p>
+<button class="btn btn-primary btn-block" type="submit" id="loginBtn">Log In</button>
+<p style="text-align:center; margin-top:14px; font-size:13px;"><a href="#" id="forgotLink" style="color:var(--gold); font-weight:600;">Forgot or want to change your password?</a></p>
+<p style="text-align:center; color:var(--text-muted); font-size:13px; margin-top:16px;">New trainer? Your invite link from Apollo Gym will let you set a password.</p>
+</form>
+
+<form class="card" id="forgotForm" style="max-width:420px; margin:0 auto; display:none;">
+<h3 style="margin-bottom:8px;">Reset your password</h3>
+<p style="color:var(--text-muted); font-size:13.5px; line-height:1.55; margin-bottom:16px;">Enter your trainer account email and we'll send you a link to choose a new password. The link works once and expires in 1 hour.</p>
+<div class="field"><label>Email</label><input type="email" id="forgotEmail" required placeholder="trainer@example.com"></div>
+<p id="forgotMsg" style="font-size:13px; margin:-6px 0 14px; display:none;"></p>
+<button class="btn btn-primary btn-block" type="submit" id="forgotBtn">Send Reset Link</button>
+<p style="text-align:center; margin-top:14px; font-size:13px;"><a href="#" id="backToLogin" style="color:var(--gold); font-weight:600;">&larr; Back to log in</a></p>
+</form>
+
+<script>
+document.getElementById('loginForm').addEventListener('submit', async function(e){
+e.preventDefault();
+var btn = document.getElementById('loginBtn');
+var errEl = document.getElementById('loginError');
+errEl.style.display = 'none';
+btn.textContent = 'Logging in…';
+btn.disabled = true;
+try {
+var res = await fetch('/api/trainers/login', {
+method: 'POST',
+headers: {'content-type':'application/json'},
+body: JSON.stringify({
+email: document.getElementById('email').value,
+password: document.getElementById('password').value
+})
+});
+var data = await res.json();
+if (!res.ok) {
+errEl.textContent = data.error || 'Login failed.';
+errEl.style.display = 'block';
+btn.textContent = 'Log In';
+btn.disabled = false;
+return;
+}
+window.location.href = 'trainer-dashboard.html';
+} catch (err) {
+errEl.textContent = 'Something went wrong. Please try again.';
+errEl.style.display = 'block';
+btn.textContent = 'Log In';
+btn.disabled = false;
+}
+});
+
+document.getElementById('forgotLink').addEventListener('click', function(e){
+e.preventDefault();
+document.getElementById('forgotEmail').value = document.getElementById('email').value;
+document.getElementById('loginForm').style.display = 'none';
+document.getElementById('forgotForm').style.display = 'block';
+});
+document.getElementById('backToLogin').addEventListener('click', function(e){
+e.preventDefault();
+document.getElementById('forgotForm').style.display = 'none';
+document.getElementById('loginForm').style.display = 'block';
+});
+document.getElementById('forgotForm').addEventListener('submit', async function(e){
+e.preventDefault();
+var btn = document.getElementById('forgotBtn');
+var msg = document.getElementById('forgotMsg');
+msg.style.display = 'none';
+btn.disabled = true;
+btn.textContent = 'Sending…';
+try {
+await fetch('/api/trainers/forgot-password', {
+method: 'POST',
+headers: {'content-type':'application/json'},
+body: JSON.stringify({ email: document.getElementById('forgotEmail').value })
+});
+msg.style.color = '#5FCF9C';
+msg.textContent = 'If that email belongs to a trainer account, a reset link is on its way. Check your inbox (and spam).';
+msg.style.display = 'block';
+btn.textContent = 'Send Again';
+btn.disabled = false;
+} catch (err) {
+msg.style.color = '#D9534F';
+msg.textContent = 'Something went wrong. Please try again.';
+msg.style.display = 'block';
+btn.textContent = 'Send Reset Link';
+btn.disabled = false;
+}
+});
+</script>
+</div>
+</section>
+
+<footer class="site-footer">
+<div class="container">
+<div class="footer-grid">
+<div>
+<div class="logo" style="margin-bottom:14px;">APOLLO</div>
+<p style="color:var(--text-muted); font-size:14px; max-width:260px; line-height:1.6;">Boutique personal training and recovery, built around results.</p>
+</div>
+
+<div>
+<h4>Company</h4>
+
+
+
+<a href="contact.html">Contact</a>
+
+</div>
+<div>
+<h4>Account</h4>
+<a href="trainer-portal.html">Trainer Portal</a>
+<a href="client-portal.html">Client Portal</a><a href="admin-login.html">Admin</a>
+<a href="privacy.html">Privacy</a>
+<a href="terms.html">Terms</a>
+</div>
+</div>
+<div class="footer-bottom">
+<span>&copy; 2026 Apollo Gym. All rights reserved.</span>
+<span>gym.invalid</span>
+</div>
+</div>
+</footer>
+
+</body>
+</html>

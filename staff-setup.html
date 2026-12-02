@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Set up your team account</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0E14;--surface:#171B24;--surface-2:#1E2330;--border:#2A3040;--text:#F5F6F8;--muted:#9AA3B2;--gold:#C6A15B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:Inter,-apple-system,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.wrap{max-width:400px;width:100%}h1{font-size:22px;font-weight:800;margin-bottom:8px;text-align:center}
+.sub{color:var(--muted);font-size:14px;margin-bottom:28px;text-align:center}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px}
+.field{margin-bottom:16px}label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:14px;font-family:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 24px;border-radius:999px;font-weight:700;font-size:13.5px;cursor:pointer;border:1px solid transparent;background:var(--gold);color:#181103;width:100%}
+#msg{margin:-6px 0 14px;font-size:13px;display:none;color:#D9534F}
+</style>
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="wrap">
+<h1>Create your password</h1>
+<p class="sub">You've been invited to the team portal.</p>
+<div class="card">
+<form id="f">
+<div class="field"><label>Email</label><input type="email" id="email" readonly></div>
+<div class="field"><label>Choose a password (10+ characters)</label><input type="password" id="pw" required minlength="10" autocomplete="new-password"></div>
+<div class="field"><label>Confirm password</label><input type="password" id="pw2" required minlength="10" autocomplete="new-password"></div>
+<p id="msg"></p>
+<button class="btn" id="go" type="submit">Create account</button>
+</form>
+</div>
+</div>
+<script>
+var q=new URLSearchParams(location.search); document.getElementById('email').value=q.get('email')||'';
+document.getElementById('f').addEventListener('submit', async function(e){
+  e.preventDefault(); var m=document.getElementById('msg'), b=document.getElementById('go'); m.style.display='none';
+  if(pw.value!==pw2.value){ m.textContent='Passwords do not match.'; m.style.display='block'; return; }
+  b.disabled=true; b.textContent='Saving…';
+  try {
+    var r=await fetch('/api/team/accept-invite',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email.value,token:q.get('token')||'',password:pw.value})});
+    var d=await r.json();
+    if(!r.ok){ m.textContent=d.error||'Could not save.'; m.style.display='block'; b.disabled=false; b.textContent='Create account'; return; }
+    location.href = d.role==='front_desk' ? 'admin-checkin.html' : 'admin-reports.html';
+  } catch(err){ m.textContent='Something went wrong. Try again.'; m.style.display='block'; b.disabled=false; b.textContent='Create account'; }
+});
+</script>
+</body>
+</html>

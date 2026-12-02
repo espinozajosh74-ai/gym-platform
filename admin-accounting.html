@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><script src="/brand.js" defer></script></head>
+<body><div id="app"><h1>Accounting export</h1><p class="ax-sub">Download your money in and out as a CSV for QuickBooks, Xero or your accountant. Includes Stripe processing fees and refunds, plus cash and other POS sales. Each line is tagged with an income category.</p>
+<div class="ax-card"><div class="ax-row"><div class="ax-f"><label>From</label><input class="ax-in" type="date" id="s"></div><div class="ax-f"><label>To</label><input class="ax-in" type="date" id="e"></div></div>
+<div class="ax-flex"><button class="ax-btn" id="view">Preview</button><a class="ax-btn ghost" id="full" href="#">Download full CSV</a><a class="ax-btn ghost" id="qbo" href="#">Download QuickBooks import CSV</a></div><div class="ax-msg" id="m"></div></div>
+<div class="ax-grid" id="stats"></div><div class="ax-card" id="cats" style="display:none"><h3>By category</h3><div id="catRows"></div></div>
+<div class="ax-card" id="tbl" style="display:none"><div class="ax-scroll"><table class="ax-tbl"><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th>Fee</th><th>Source</th></tr></thead><tbody id="rows"></tbody></table></div></div></div>
+<script src="admin-ui.js"></script>
+<script>AdminUI.boot({title:'Accounting export',perm:'accounting'}).then(function(){var A=AdminUI,fm=function(d){return d.toISOString().slice(0,10)},n=new Date();e.value=fm(n);s.value=fm(new Date(n.getTime()-30*86400000));
+function qs(){return 'start='+s.value+'&end='+e.value}
+function links(){full.href='/api/admin/accounting?format=csv&'+qs();qbo.href='/api/admin/accounting?format=csv&layout=qbo&'+qs()}
+s.onchange=e.onchange=links;links();
+view.onclick=function(){view.disabled=true;A.api('/api/admin/accounting?'+qs()).then(function(d){
+ stats.innerHTML=[['Gross collected',A.money(Math.round(d.totals.gross*100))],['Processing fees',A.money(Math.round(d.totals.fees*100))],['Net',A.money(Math.round((d.totals.gross-d.totals.fees)*100))],['Transactions',d.rows.length]].map(function(x){return '<div class="ax-stat"><div class="l">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>'}).join('');
+ cats.style.display='block';catRows.innerHTML=Object.keys(d.byCategory).map(function(k){return '<div class="ax-flex" style="justify-content:space-between;padding:5px 0"><span>'+A.esc(k)+'</span><b>'+A.money(Math.round(d.byCategory[k]*100))+'</b></div>'}).join('')||'<div class="ax-muted">Nothing in this range.</div>';
+ tbl.style.display='block';rows.innerHTML=d.rows.slice(0,300).map(function(r){return '<tr><td>'+r.date+'</td><td>'+A.esc(r.description)+'<div class="ax-muted">'+A.esc(r.customer)+'</div></td><td>'+A.esc(r.category)+'</td><td>'+A.money(Math.round(r.amount*100))+'</td><td>'+(r.fee?A.money(Math.round(r.fee*100)):'')+'</td><td>'+r.source+'</td></tr>'}).join('');
+ if(d.warnings.length)A.msg('m',d.warnings.join(' '),'err');else A.msg('m','','ok');
+}).catch(function(x){A.msg('m',x.message,'err')}).then(function(){view.disabled=false})};
+});</script></body></html>

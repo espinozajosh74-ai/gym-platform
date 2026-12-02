@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><script src="/brand.js" defer></script></head>
+<body><div id="app"><h1>Automations</h1><p class="ax-sub">Messages that send themselves: welcome, win-back, low credits, renewals, reviews and more. Runs once a day. Everyone can unsubscribe and nobody gets the same message twice in a row.</p>
+<div class="ax-msg" id="warn"></div>
+<div id="rules"></div>
+<div class="ax-card"><h3>Referral rewards</h3><div class="ax-row"><div class="ax-f"><label>Rewards</label><select class="ax-sel" id="refOn"><option value="1">On</option><option value="0">Off</option></select></div><div class="ax-f"><label>Credits for the referrer</label><input class="ax-in" type="number" min="0" max="20" id="refN"></div></div><button class="ax-btn" id="refSave">Save</button><div class="ax-msg" id="refM"></div></div>
+<div class="ax-card"><h3>Recent messages</h3><div class="ax-scroll"><table class="ax-tbl"><thead><tr><th>When</th><th>To</th><th>Type</th><th>Channel</th><th>Result</th></tr></thead><tbody id="recent"></tbody></table></div></div></div>
+<script src="admin-ui.js"></script>
+<script>AdminUI.boot({title:'Automations',perm:'automations'}).then(function(){var A=AdminUI,state=null;
+function card(r){return '<div class="ax-card" data-k="'+r.key+'"><div class="ax-head" style="margin-bottom:8px"><div><h3 style="margin:0">'+A.esc(r.label)+'</h3><div class="ax-muted">Last 30 days: '+r.stats30d.sent+' sent'+(r.stats30d.failed?', '+r.stats30d.failed+' failed':'')+(r.stats30d.skipped?', '+r.stats30d.skipped+' skipped':'')+'</div></div><label class="ax-flex"><input type="checkbox" class="en"'+(r.enabled?' checked':'')+'> On</label></div>'
+ +'<div class="ax-row">'+(r.days!==undefined?'<div class="ax-f"><label>Days</label><input class="ax-in days" type="number" min="1" value="'+r.days+'"></div>':'')+(r.sessions!==undefined?'<div class="ax-f"><label>Sessions</label><input class="ax-in sessions" type="number" min="0" value="'+r.sessions+'"></div>':'')+'<div class="ax-f" style="grid-column:span 2"><label>Subject</label><input class="ax-in subject" value="'+A.esc(r.subject)+'"></div></div>'
+ +'<div class="ax-f"><label>Message</label><textarea class="ax-ta body">'+A.esc(r.body)+'</textarea></div><div class="ax-flex"><button class="ax-btn sm save">Save</button><button class="ax-btn ghost sm test">Send test to me</button><button class="ax-btn ghost sm prev">Who would get it today?</button><span class="ax-muted note"></span></div></div>'}
+function load(){A.api('/api/admin/automations').then(function(d){state=d;
+ var w=document.getElementById('warn');if(!d.emailConfigured){A.msg('warn','Email sending is not set up yet (add RESEND_API_KEY in Netlify). Rules are saved but no emails will leave until it is.','err')}
+ document.getElementById('rules').innerHTML=d.rules.map(card).join('');
+ refOn.value=d.referrals.enabled?'1':'0';refN.value=d.referrals.rewardCredits;
+ recent.innerHTML=d.recent.length?d.recent.map(function(m){return '<tr><td>'+A.date(m.at)+'</td><td>'+A.esc(m.to)+'</td><td>'+A.esc(m.kind)+'</td><td>'+m.channel+'</td><td><span class="ax-pill '+(m.status==='sent'?'g':m.status==='failed'?'r':'a')+'">'+m.status.replace(/_/g,' ')+'</span></td></tr>'}).join(''):'<tr><td colspan="5" class="ax-empty">Nothing sent yet.</td></tr>';
+});}
+document.addEventListener('click',function(ev){var t=ev.target,c=t.closest&&t.closest('[data-k]');if(!c)return;var k=c.getAttribute('data-k'),note=c.querySelector('.note');
+ if(t.classList.contains('save')){var rule={enabled:c.querySelector('.en').checked,subject:c.querySelector('.subject').value,body:c.querySelector('.body').value};var dd=c.querySelector('.days'),ss=c.querySelector('.sessions');if(dd)rule.days=+dd.value;if(ss)rule.sessions=+ss.value;A.api('/api/admin/automations',{action:'save',key:k,rule:rule}).then(function(){note.textContent='Saved.'}).catch(function(e){note.textContent=e.message})}
+ if(t.classList.contains('test'))A.api('/api/admin/automations',{action:'test',key:k}).then(function(d){note.textContent=d.ok?'Test sent to your email.':'Could not send ('+d.status.replace(/_/g,' ')+').'}).catch(function(e){note.textContent=e.message});
+ if(t.classList.contains('prev'))A.api('/api/admin/automations',{action:'preview',key:k}).then(function(d){var x=d.wouldSend[k];note.textContent=x?x.eligible+' eligible, '+x.skipped+' already messaged recently.':'Nobody right now.'})});
+refSave.onclick=function(){A.api('/api/admin/automations',{action:'referrals',referrals:{enabled:refOn.value==='1',rewardCredits:+refN.value}}).then(function(){A.msg('refM','Saved.','ok')}).catch(function(e){A.msg('refM',e.message,'err')})};
+load();});</script></body></html>

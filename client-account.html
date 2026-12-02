@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>My account</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B0E14">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0E14;--surface:#171B24;--surface-2:#1E2330;--border:#2A3040;--text:#F5F6F8;--muted:#9AA3B2;--gold:#C6A15B;--green:#7BD88F;--red:#F0A0A0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:Inter,-apple-system,sans-serif;font-size:15px}
+a{color:inherit;text-decoration:none}
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;border-bottom:1px solid var(--border)}
+.top .logo{font-weight:800;letter-spacing:2px}.top a{color:var(--gold);font-weight:700;font-size:13.5px;margin-left:14px}
+.wrap{max-width:780px;margin:0 auto;padding:26px 20px 70px}
+h1{font-size:26px;font-weight:800;margin-bottom:18px}h2{font-size:16px;font-weight:700;margin-bottom:10px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.big{font-size:34px;font-weight:800;margin:2px 0}.muted{color:var(--muted);font-size:13.5px;line-height:1.55}
+.code{font-size:30px;font-weight:800;letter-spacing:6px;color:var(--gold)}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer;border:1px solid var(--gold);background:var(--gold);color:#181103;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--border)}.btn.sm{padding:6px 12px;font-size:12px}
+input,select{background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font:inherit}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.offer{border-color:var(--gold)}.offer b{display:block;margin-bottom:3px}
+.pill{display:inline-block;font-size:11px;font-weight:800;border-radius:99px;padding:2px 9px;background:var(--surface-2);color:var(--muted)}.pill.g{color:var(--green)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:7px 4px;border-bottom:1px solid var(--border);text-align:left}th{color:var(--muted);font-size:11.5px;text-transform:uppercase}
+#msg{margin:10px 0;font-size:13.5px;display:none}
+.copy{font-family:ui-monospace,monospace;font-size:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;word-break:break-all;margin:8px 0}
+body.app .top{display:none}
+</style>
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="top"><div class="logo" id="biz">MY ACCOUNT</div><div><a href="schedule.html">Book</a><a href="client-dashboard.html">Dashboard</a></div></div>
+<div class="wrap">
+<h1>My account</h1>
+<div id="msg"></div>
+<div id="offers"></div>
+<div class="grid">
+<div class="card"><div class="muted">Session credits</div><div class="big" id="credits">0</div><div class="muted">Used when you book. Staff can add more any time.</div></div>
+<div class="card"><div class="muted">Your check-in code</div><div class="code" id="code">------</div><div class="muted">Give this to the front desk at check-in.</div></div>
+</div>
+<div class="card" id="subsCard" style="display:none"><h2>Memberships</h2><div id="subs"></div></div>
+<div class="card" id="referral"><h2>Refer a friend</h2>
+<p class="muted" id="refText"></p><div class="copy" id="refLink"></div>
+<div class="row"><button class="btn sm" id="copyRef">Copy my link</button><span class="muted">Have a friend's code?</span><input id="friendCode" placeholder="CODE-1234" size="12"><button class="btn ghost sm" id="applyCode">Apply</button></div></div>
+<div class="card"><h2>Add to my calendar</h2><p class="muted">Subscribe once and every booking shows up in Google, Apple or Outlook calendar and stays up to date.</p>
+<div class="copy" id="cal"></div><div class="row"><button class="btn sm" id="copyCal">Copy link</button><a class="btn ghost sm" id="calApple" href="#">Open in calendar app</a><button class="btn ghost sm" id="regenCal">Make a new link</button></div></div>
+<div class="card" id="household" style="display:none"><h2>Household</h2><div class="muted" id="hh"></div></div>
+<div class="card"><h2>Credit history</h2><table id="ledger"><tr><td class="muted">Nothing yet.</td></tr></table></div>
+</div>
+<script>
+if(/[?&]app=1/.test(location.search))document.body.classList.add('app');
+(function(){
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function say(t,ok){var m=$('msg');m.textContent=t;m.style.display=t?'block':'none';m.style.color=ok===false?'var(--red)':'var(--green)'}
+function api(u,b){var o=b?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}:{};return fetch(u,o).then(function(r){return r.json().then(function(d){if(!r.ok){var e=new Error(d.error||'Failed');e.status=r.status;throw e}return d})})}
+var cal='';
+function load(){
+  api('/api/clients/account').then(function(d){
+    $('biz').textContent=(d.business.name||'My account').toUpperCase();
+    $('credits').textContent=d.credits; $('code').textContent=d.checkInCode;
+    $('offers').innerHTML=d.offers.map(function(o){return '<div class="card offer"><b>'+esc(o.title)+'</b><div class="muted" style="margin-bottom:10px">'+esc(o.body)+'</div><a class="btn sm" href="'+esc(o.href)+'">'+esc(o.cta)+'</a></div>'}).join('');
+    if(d.subscriptions.length){$('subsCard').style.display='block';$('subs').innerHTML=d.subscriptions.map(function(s){
+      var paused=s.status==='paused'||s.pausedUntil;
+      return '<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><div><b>'+esc(s.label)+'</b> <span class="pill'+(paused?'':' g')+'">'+(paused?'paused until '+new Date(s.pausedUntil).toLocaleDateString():'active')+'</span></div><div class="row">'+(paused?'<button class="btn ghost sm" data-resume="'+s.slot+'">Resume now</button>':'<select data-weeks="'+s.slot+'"><option value="2">2 weeks</option><option value="4" selected>4 weeks</option><option value="8">8 weeks</option><option value="12">12 weeks</option></select><button class="btn ghost sm" data-pause="'+s.slot+'">Pause</button>')+'</div></div>'}).join('')}
+    $('refText').textContent=d.referral.enabled?'When a friend uses your link or code and trains with us, you get '+d.referral.rewardCredits+' free session credit'+(d.referral.rewardCredits===1?'':'s')+'. Your code is '+d.referral.code+'.':'Referral rewards are not running right now.';
+    $('refLink').textContent=d.referral.link; if(d.referral.referredBy){$('applyCode').disabled=true;$('friendCode').placeholder='Already applied'}
+    cal=d.calendarFeed; $('cal').textContent=cal; $('calApple').href=cal.replace(/^https?:/,'webcal:');
+    if(d.household.head||d.household.members.length){$('household').style.display='block';$('hh').textContent=d.household.head?'You share session credits with '+d.household.head+'.':'Family members on your account: '+d.household.members.join(', ')+'. They can book using your credits.'}
+    $('ledger').innerHTML=d.creditLedger.length?'<tr><th>Date</th><th>Change</th><th>Balance</th><th>Reason</th></tr>'+d.creditLedger.map(function(l){return '<tr><td>'+new Date(l.at).toLocaleDateString()+'</td><td style="color:'+(l.delta>0?'var(--green)':'var(--red)')+'">'+(l.delta>0?'+':'')+l.delta+'</td><td>'+l.balance+'</td><td class="muted">'+esc(l.reason)+'</td></tr>'}).join(''):'<tr><td class="muted">Nothing yet.</td></tr>';
+  }).catch(function(e){ if(e.status===401) location.href='client-portal.html?next=client-account.html'; else say(e.message,false); });
+}
+document.addEventListener('click',function(ev){
+  var p=ev.target.closest('[data-pause]'),r=ev.target.closest('[data-resume]');
+  if(p){var slot=p.getAttribute('data-pause'),w=document.querySelector('[data-weeks="'+slot+'"]').value; if(!confirm('Pause this membership for '+w+' weeks? You will not be billed while paused.'))return; api('/api/clients/account',{action:'pause',slot:slot,weeks:+w}).then(function(d){say(d.message);load()}).catch(function(e){say(e.message,false)})}
+  if(r){api('/api/clients/account',{action:'resume',slot:r.getAttribute('data-resume')}).then(function(d){say(d.message);load()}).catch(function(e){say(e.message,false)})}
+});
+$('copyRef').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText($('refLink').textContent);say('Link copied.')};
+$('copyCal').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(cal);say('Calendar link copied.')};
+$('applyCode').onclick=function(){api('/api/clients/account',{action:'claim_referral',code:$('friendCode').value}).then(function(d){say(d.message);load()}).catch(function(e){say(e.message,false)})};
+$('regenCal').onclick=function(){if(!confirm('This stops the old calendar link from working. Continue?'))return;api('/api/clients/account',{action:'regenerate_calendar'}).then(function(d){cal=d.calendarFeed;$('cal').textContent=cal;$('calApple').href=cal.replace(/^https?:/,'webcal:');say('New link ready. Re-subscribe in your calendar app.')})};
+load();
+})();
+</script>
+<script src="/pwa.js"></script>
+</body>
+</html>

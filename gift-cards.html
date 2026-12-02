@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gift Cards — Apollo Gym</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Give the gift of Apollo. Gift cards for personal training, small group training, cold plunge, and more. Delivered instantly by email and never expire.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="https://js.stripe.com/v3/"></script>
+<style>
+  .gc-wrap{max-width:560px; margin:0 auto;}
+  .gc-promo{display:none; background:rgba(198,161,91,.14); border:1px solid #C6A15B; border-radius:12px; padding:14px 16px; margin-bottom:18px; font-size:14px; line-height:1.5; text-align:center;}
+  .gc-promo strong{color:#C6A15B;}
+  .gc-amounts{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:12px;}
+  .gc-amt{background:#1E2330; color:#F5F6F8; border:1px solid #2A3040; border-radius:12px; padding:14px 0; font-size:16px; font-weight:700; cursor:pointer; font-family:inherit;}
+  .gc-amt.on{border-color:#C6A15B; background:rgba(198,161,91,.16); color:#C6A15B;}
+  .gc-summary{font-size:13.5px; color:#9AA3B2; margin:10px 0 4px; min-height:20px;}
+  .gc-summary strong{color:#F5F6F8;}
+  .gc-h{font-size:12.5px; font-weight:700; color:#9AA3B2; text-transform:uppercase; letter-spacing:.5px; margin:22px 0 6px;}
+  .gc-err{color:#D9534F; font-size:13px; margin-top:12px; display:none;}
+  .gc-fine{font-size:12.5px; color:#9AA3B2; line-height:1.55; margin-top:14px;}
+  .gc-card{background:linear-gradient(135deg,#1E2330,#0B0E14); border:1px solid #C6A15B; border-radius:18px; padding:28px 24px; text-align:center; margin:18px 0;}
+  .gc-card .brand{font-weight:800; letter-spacing:4px; font-size:14px; color:#C6A15B;}
+  .gc-card .val{font-size:44px; font-weight:800; margin:10px 0 4px;}
+  .gc-card .code{font-size:22px; font-weight:700; letter-spacing:2px; margin:14px 0 4px; word-break:break-all;}
+  .gc-actions{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px;}
+  textarea.gc-text{width:100%; min-height:84px; resize:vertical; background:#1E2330; border:1px solid #2A3040; border-radius:10px; padding:12px 14px; color:#F5F6F8; font-size:14px; font-family:inherit;}
+  @media print{ .site-header,.site-footer,.gc-actions,.hero,.gc-fine,#gcNotes{display:none !important;} body{background:#fff;} }
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<header class="site-header">
+  <div class="container">
+    <nav class="site-nav">
+      <a class="logo" href="index.html">APOLLO</a>
+      <div class="nav-links">
+        
+        
+        
+        
+        
+      </div>
+      <div class="nav-cta">
+        <a class="btn btn-outline btn-sm" href="client-portal.html">Log In</a>
+        <a class="btn btn-primary btn-sm" href="book-now.html">Book Now</a>
+      </div>
+      <button class="nav-toggle" onclick="document.getElementById('mmenu').classList.toggle('open')">&#9776;</button>
+    </nav>
+    <div class="mobile-menu" id="mmenu">
+      
+      
+      
+      
+      
+      
+      
+      <a href="contact.html">Contact</a>
+      <a href="trainer-portal.html">Trainer Portal</a>
+      <a href="client-portal.html">Client Portal</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero compact">
+  <div class="container-narrow" style="text-align:center;">
+    <div class="eyebrow">Gift Cards</div>
+    <h1>Give the gift of Apollo.</h1>
+    <p class="sub" style="margin:16px auto 0;">Personal training, small group training, cold plunge, and more. Delivered instantly by email. Never expires.</p>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0;">
+  <div class="container-narrow">
+    <div class="gc-wrap">
+
+      <div class="gc-promo" id="gcPromo"></div>
+
+      <!-- Step 1: details -->
+      <form class="card" id="gcDetails" autocomplete="on">
+        <div class="gc-h" style="margin-top:0;">Choose an amount</div>
+        <div class="gc-amounts" id="gcAmounts"></div>
+        <div class="field"><label for="gcCustom">Or enter another amount ($)</label><input type="number" id="gcCustom" min="25" max="1000" step="1" inputmode="numeric" placeholder="e.g. 75"></div>
+        <div class="gc-summary" id="gcSummary"></div>
+
+        <div class="gc-h">From</div>
+        <div class="field"><label for="gcBuyerName">Your name</label><input type="text" id="gcBuyerName" required autocomplete="name"></div>
+        <div class="field"><label for="gcBuyerEmail">Your email</label><input type="email" id="gcBuyerEmail" required autocomplete="email"></div>
+
+        <div class="gc-h">To</div>
+        <div class="field"><label for="gcRecipientName">Recipient's name</label><input type="text" id="gcRecipientName" autocomplete="off"></div>
+        <div class="field"><label for="gcRecipientEmail">Recipient's email (optional)</label><input type="email" id="gcRecipientEmail" autocomplete="off" placeholder="We'll email the gift to them"></div>
+        <div class="field"><label for="gcMessage">Message (optional)</label><textarea class="gc-text" id="gcMessage" maxlength="300" placeholder="Happy holidays! Enjoy."></textarea></div>
+
+        <input type="text" id="gcWebsite" name="website" tabindex="-1" autocomplete="off" style="position:absolute; left:-9999px; opacity:0;" aria-hidden="true">
+
+        <p class="gc-err" id="gcDetailsErr"></p>
+        <button class="btn btn-primary btn-block" type="submit" id="gcContinue" style="margin-top:20px;">Continue to Payment</button>
+        <p class="gc-fine">If you leave the recipient's email blank, you'll get the gift card code right after checkout to give them yourself. Gift cards never expire and can be used toward any Apollo Gym service. Not redeemable for cash except where required by law.</p>
+      </form>
+
+      <!-- Step 2: payment -->
+      <div class="card" id="gcPayCard" style="display:none;">
+        <div class="gc-summary" id="gcPaySummary" style="margin-top:0; margin-bottom:16px;"></div>
+        <form id="gcPayForm">
+          <div id="gcPaymentElement"></div>
+          <p class="gc-err" id="gcPayErr"></p>
+          <button class="btn btn-primary btn-block" type="submit" id="gcPayBtn" style="margin-top:20px;">Pay</button>
+        </form>
+      </div>
+
+      <!-- Step 3: done -->
+      <div id="gcDone" style="display:none;">
+        <h2 style="text-align:center;">Your gift card is ready.</h2>
+        <div class="gc-card">
+          <div class="brand">APOLLO GYM</div>
+          <div class="val" id="gcDoneValue"></div>
+          <div id="gcDoneBonus" style="color:#C6A15B; font-size:14px; font-weight:600;"></div>
+          <div class="code" id="gcDoneCode"></div>
+          <div style="color:#9AA3B2; font-size:12.5px;">Gift card code</div>
+        </div>
+        <div class="gc-actions">
+          <button class="btn btn-primary" type="button" id="gcCopy">Copy code</button>
+          <button class="btn btn-outline" type="button" onclick="window.print()">Print</button>
+        </div>
+        <p class="gc-fine" id="gcNotes" style="text-align:center;"></p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="logo" style="margin-bottom:14px;">APOLLO</div>
+        <p style="color:var(--text-muted); font-size:14px; max-width:260px; line-height:1.6;">Boutique personal training and recovery, built around results.</p>
+      </div>
+      <div>
+        <h4>Programs</h4>
+        
+        
+        
+        
+        <a href="gift-cards.html">Gift Cards</a>
+      </div>
+      <div>
+        <h4>Company</h4>
+        
+        
+        
+        <a href="contact.html">Contact</a>
+        
+      </div>
+      <div>
+        <h4>Account</h4>
+        <a href="trainer-portal.html">Trainer Portal</a>
+        <a href="client-portal.html">Client Portal</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Apollo Gym. All rights reserved.</span>
+      <span>gym.invalid</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var cfg = { presetsCents: [5000,10000,15000,25000], minCents: 2500, maxCents: 100000, promo: null };
+  var selectedCents = 10000;
+  var stripeInstance, elements, paymentIntentId, payAmountCents = 0;
+
+  function $(id){ return document.getElementById(id); }
+  function money(c){ return '$' + (c/100).toFixed(c % 100 === 0 ? 0 : 2); }
+  function bonusFor(c){
+    if (!cfg.promo || c < cfg.promo.minAmountCents) return 0;
+    return Math.round(c * cfg.promo.bonusPercent / 100);
+  }
+
+  function renderSummary(){
+    var el = $('gcSummary');
+    el.textContent = '';
+    if (!selectedCents || selectedCents < cfg.minCents || selectedCents > cfg.maxCents) {
+      el.textContent = 'Choose between ' + money(cfg.minCents) + ' and ' + money(cfg.maxCents) + '.';
+      return;
+    }
+    var b = bonusFor(selectedCents);
+    var strong = document.createElement('strong');
+    if (b) {
+      strong.textContent = money(selectedCents + b);
+      el.appendChild(document.createTextNode('You pay ' + money(selectedCents) + '. They get '));
+      el.appendChild(strong);
+      el.appendChild(document.createTextNode(' to spend (' + money(b) + ' bonus included).'));
+    } else {
+      strong.textContent = money(selectedCents);
+      el.appendChild(document.createTextNode('You pay '));
+      el.appendChild(strong);
+      el.appendChild(document.createTextNode('. No fees.'));
+    }
+  }
+
+  function renderAmounts(){
+    var wrap = $('gcAmounts');
+    wrap.innerHTML = '';
+    cfg.presetsCents.forEach(function(c){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'gc-amt' + (c === selectedCents ? ' on' : '');
+      b.textContent = money(c);
+      b.addEventListener('click', function(){
+        selectedCents = c;
+        $('gcCustom').value = '';
+        renderAmounts();
+        renderSummary();
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  $('gcCustom').addEventListener('input', function(){
+    var v = parseFloat(this.value);
+    selectedCents = isNaN(v) ? 0 : Math.round(v) * 100;
+    renderAmounts();
+    renderSummary();
+  });
+
+  fetch('/api/public/gift-cards/config').then(function(r){ return r.json(); }).then(function(data){
+    cfg = data;
+    if (cfg.promo) {
+      var promo = $('gcPromo');
+      var end = new Date(cfg.promo.endsAt - 1000);
+      promo.innerHTML = '';
+      var s = document.createElement('strong');
+      s.textContent = cfg.promo.label + ': ';
+      promo.appendChild(s);
+      promo.appendChild(document.createTextNode('get ' + cfg.promo.bonusPercent + '% extra on gift cards of ' + money(cfg.promo.minAmountCents) + ' or more, through ' + end.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) + '.'));
+      promo.style.display = 'block';
+    }
+    renderAmounts();
+    renderSummary();
+  }).catch(function(){ renderAmounts(); renderSummary(); });
+
+  renderAmounts();
+  renderSummary();
+
+  $('gcDetails').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var err = $('gcDetailsErr');
+    err.style.display = 'none';
+    if (!selectedCents || selectedCents < cfg.minCents || selectedCents > cfg.maxCents) {
+      err.textContent = 'Please choose an amount between ' + money(cfg.minCents) + ' and ' + money(cfg.maxCents) + '.';
+      err.style.display = 'block';
+      return;
+    }
+    var btn = $('gcContinue');
+    btn.disabled = true;
+    btn.textContent = 'Please wait…';
+    try {
+      var configRes = await fetch('/api/billing/config');
+      var configData = await configRes.json();
+      if (!configRes.ok) throw new Error('Payments aren\'t connected yet. Check back soon.');
+      stripeInstance = Stripe(configData.publishableKey);
+
+      var res = await fetch('/api/public/gift-cards/intent', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          amountCents: selectedCents,
+          buyerName: $('gcBuyerName').value,
+          buyerEmail: $('gcBuyerEmail').value,
+          recipientName: $('gcRecipientName').value,
+          recipientEmail: $('gcRecipientEmail').value,
+          message: $('gcMessage').value,
+          website: $('gcWebsite').value
+        })
+      });
+      var data = await res.json();
+      if (!res.ok || !data.clientSecret) throw new Error(data.error || 'Could not start checkout.');
+
+      paymentIntentId = data.paymentIntentId;
+      payAmountCents = selectedCents;
+      elements = stripeInstance.elements({
+        clientSecret: data.clientSecret,
+        appearance: { theme: 'night', variables: { colorPrimary: '#C6A15B', colorBackground: '#1E2330', colorText: '#F5F6F8', borderRadius: '10px' } }
+      });
+      elements.create('payment', { paymentMethodOrder: ['card'] }).mount('#gcPaymentElement');
+
+      $('gcPaySummary').textContent = 'Gift card: ' + money(payAmountCents) + (data.bonusCents ? ' + ' + money(data.bonusCents) + ' bonus' : '');
+      $('gcPayBtn').textContent = 'Pay ' + money(payAmountCents);
+      $('gcDetails').style.display = 'none';
+      $('gcPayCard').style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (ex) {
+      err.textContent = ex.message || 'Something went wrong. Please try again.';
+      err.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Continue to Payment';
+    }
+  });
+
+  $('gcPayForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var btn = $('gcPayBtn');
+    var err = $('gcPayErr');
+    err.style.display = 'none';
+    btn.disabled = true;
+    btn.textContent = 'Paying…';
+    try {
+      var result = await stripeInstance.confirmPayment({ elements: elements, redirect: 'if_required' });
+      if (result.error) throw new Error(result.error.message || 'Payment failed.');
+    } catch (ex) {
+      err.textContent = ex.message || 'Payment failed. Please try again.';
+      err.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Pay ' + money(payAmountCents);
+      return;
+    }
+
+    // Money is taken. Everything below only builds the card.
+    $('gcPayCard').style.display = 'none';
+    try {
+      var res = await fetch('/api/public/gift-cards/fulfill', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ paymentIntentId: paymentIntentId })
+      });
+      var card = await res.json();
+      if (!res.ok) throw new Error(card.error || 'Could not finish your gift card.');
+      showDone(card);
+    } catch (ex) {
+      $('gcDone').style.display = 'block';
+      $('gcDone').innerHTML = '';
+      var h = document.createElement('h2');
+      h.style.textAlign = 'center';
+      h.textContent = 'Payment received.';
+      var p = document.createElement('p');
+      p.className = 'gc-fine';
+      p.style.textAlign = 'center';
+      p.textContent = 'Your payment went through, but we hit a snag creating your gift card. Don\'t pay again. We\'ll finish it automatically within about 15 minutes and email your code, or email support@gym.invalid and we\'ll sort it out right away.';
+      $('gcDone').appendChild(h);
+      $('gcDone').appendChild(p);
+    }
+  });
+
+  function showDone(card){
+    $('gcDoneValue').textContent = money(card.balanceCents);
+    $('gcDoneBonus').textContent = card.bonusCents ? money(card.amountCents) + ' + ' + money(card.bonusCents) + ' bonus' : '';
+    $('gcDoneCode').textContent = card.code;
+    var notes = [];
+    if (card.recipientEmail) {
+      notes.push(card.recipientEmailSent ? 'We emailed the gift to ' + card.recipientEmail + '.' : 'We couldn\'t email ' + card.recipientEmail + ' automatically, so please share the code above with them yourself.');
+    } else {
+      notes.push('Share the code above with your recipient (copy or print this page).');
+    }
+    notes.push(card.buyerEmailSent ? 'A copy was sent to your email.' : 'Save or screenshot this code, it is your proof of purchase.');
+    $('gcNotes').textContent = notes.join(' ');
+    $('gcDone').style.display = 'block';
+    $('gcCopy').addEventListener('click', function(){
+      var btn = this;
+      var done = function(){ btn.textContent = 'Copied'; setTimeout(function(){ btn.textContent = 'Copy code'; }, 1800); };
+      if (navigator.clipboard) navigator.clipboard.writeText(card.code).then(done, done); else done();
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+})();
+</script>
+<script src="antispam.js" defer></script>
+<script src="tracking.js" defer></script>
+</body>
+</html>

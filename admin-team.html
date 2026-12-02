@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><script src="/brand.js" defer></script></head>
+<body><div id="app"><h1>Team &amp; roles</h1><p class="ax-sub">Give managers and front desk their own logins with the right level of access. You (the owner) keep the existing admin login and always have full access.</p>
+<div class="ax-card"><h3>Invite someone</h3>
+<div class="ax-row"><div class="ax-f"><label>Name</label><input class="ax-in" id="name"></div><div class="ax-f"><label>Email</label><input class="ax-in" id="email" type="email"></div>
+<div class="ax-f"><label>Role</label><select class="ax-sel" id="role"><option value="front_desk">Front desk</option><option value="manager">Manager</option></select></div></div>
+<button class="ax-btn" id="inv">Send invite</button><div class="ax-msg" id="m1"></div><div id="link"></div></div>
+<div class="ax-card"><h3>Team</h3><div class="ax-scroll"><table class="ax-tbl"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<div class="ax-card"><h3>What each role can do</h3><table class="ax-tbl"><tbody>
+<tr><td><b>Owner</b></td><td class="ax-muted">Everything, including team, settings and data export.</td></tr>
+<tr><td><b>Manager</b></td><td class="ax-muted">Schedule, clients, check-in, POS and refunds, leads, reports, payroll, accounting export, automations, promos, billing recovery, imports.</td></tr>
+<tr><td><b>Front desk</b></td><td class="ax-muted">Check-in, schedule (view), clients (view), POS sales, and leads. No money adjustments, reports or settings.</td></tr>
+<tr><td><b>Trainer</b></td><td class="ax-muted">Uses the existing Trainer Portal (separate login).</td></tr></tbody></table></div></div>
+<script src="admin-ui.js"></script>
+<script>AdminUI.boot({title:'Team & roles',perm:'team'}).then(function(){
+var A=AdminUI;
+function load(){A.api('/api/admin/team').then(function(d){
+ document.getElementById('rows').innerHTML=d.staff.length?d.staff.map(function(s){return '<tr><td><b>'+A.esc(s.name)+'</b><div class="ax-muted">'+A.esc(s.email)+'</div></td><td><select class="ax-sel" data-role="'+A.esc(s.email)+'" style="width:auto"><option value="front_desk"'+(s.role==='front_desk'?' selected':'')+'>Front desk</option><option value="manager"'+(s.role==='manager'?' selected':'')+'>Manager</option></select></td><td><span class="ax-pill '+(s.status==='active'?'g':s.status==='invited'?'a':'r')+'">'+s.status+'</span></td><td class="ax-right">'+(s.status==='invited'?'<button class="ax-btn ghost sm" data-resend="'+A.esc(s.email)+'">New invite link</button> ':'')+(s.status==='disabled'?'<button class="ax-btn ghost sm" data-enable="'+A.esc(s.email)+'">Re-enable</button> ':'<button class="ax-btn danger sm" data-disable="'+A.esc(s.email)+'">Disable</button> ')+'<button class="ax-btn danger sm" data-remove="'+A.esc(s.email)+'">Remove</button></td></tr>'}).join(''):'<tr><td colspan="4" class="ax-empty">No team members yet.</td></tr>';
+});}
+document.getElementById('inv').onclick=function(){A.api('/api/admin/team',{action:'invite',name:name.value,email:email.value,role:role.value}).then(function(d){A.msg('m1',d.emailed?'Invite emailed.':'Invite created. Email isn\'t set up, so copy the link below and send it yourself.','ok');document.getElementById('link').innerHTML='<div class="ax-f" style="margin-top:10px"><label>Invite link (valid 7 days)</label><input class="ax-in" readonly value="'+A.esc(d.inviteLink)+'" onclick="this.select()"></div>';name.value='';email.value='';load()}).catch(function(e){A.msg('m1',e.message,'err')})};
+document.addEventListener('click',function(ev){var t=ev.target,e;
+ if(e=t.getAttribute('data-resend'))A.api('/api/admin/team',{action:'resend',email:e}).then(function(d){document.getElementById('link').innerHTML='<div class="ax-f" style="margin-top:10px"><label>New invite link for '+A.esc(e)+'</label><input class="ax-in" readonly value="'+A.esc(d.inviteLink)+'" onclick="this.select()"></div>';window.scrollTo(0,0)});
+ if(e=t.getAttribute('data-disable'))A.api('/api/admin/team',{action:'disable',email:e}).then(load);
+ if(e=t.getAttribute('data-enable'))A.api('/api/admin/team',{action:'enable',email:e}).then(load);
+ if(e=t.getAttribute('data-remove')){if(confirm('Remove '+e+' from the team? This cannot be undone.'))A.api('/api/admin/team',{action:'remove',email:e}).then(load)}});
+document.addEventListener('change',function(ev){var e=ev.target.getAttribute&&ev.target.getAttribute('data-role');if(e)A.api('/api/admin/team',{action:'setRole',email:e,role:ev.target.value}).then(load)});
+load();});</script></body></html>

@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Apollo Gym — Client Portal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#0B0E14; --surface:#171B24; --surface-2:#1E2330; --border:#2A3040;
+--text:#F5F6F8; --text-muted:#9AA3B2; --gold:#C6A15B; --navy:#1A2B4C;
+--success:#2E7D5B; --danger:#B23B3B;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif;}
+a{color:inherit; text-decoration:none;}
+.app{display:grid; grid-template-columns:240px 1fr; min-height:100vh;}
+@media (max-width:820px){ .app{grid-template-columns:1fr;} .sidebar{display:none;} }
+
+.sidebar{background:var(--surface); border-right:1px solid var(--border); padding:28px 20px; display:flex; flex-direction:column;}
+.sidebar .logo{font-weight:800; letter-spacing:3px; font-size:15px; margin-bottom:40px; padding:0 8px;}
+.sidebar nav a{display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:10px; color:var(--text-muted); font-size:14px; font-weight:600; margin-bottom:4px;}
+.sidebar nav a.active{background:var(--surface-2); color:var(--text);}
+.sidebar .bottom{margin-top:auto; font-size:13px; color:var(--text-muted); padding:0 8px;}
+
+.main{padding:36px 44px;}
+.topbar{display:flex; justify-content:space-between; align-items:center; margin-bottom:34px;}
+.topbar h1{font-size:24px; font-weight:800;}
+.topbar .who{display:flex; align-items:center; gap:12px; font-size:14px; color:var(--text-muted);}
+.avatar{width:36px; height:36px; border-radius:50%; background:var(--navy); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px;}
+
+.grid{display:grid; grid-template-columns:1.3fr 1fr; gap:22px; margin-bottom:22px;}
+@media (max-width:920px){ .grid{grid-template-columns:1fr;} }
+
+.card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:26px;}
+.card h3{font-size:14px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); margin-bottom:18px; font-weight:700;}
+
+.btn{display:inline-flex; align-items:center; justify-content:center; padding:13px 24px; border-radius:999px; font-weight:700; font-size:13.5px; cursor:pointer; border:1px solid transparent;}
+.btn-primary{background:var(--gold); color:#181103;}
+.btn-primary:disabled{opacity:.6; cursor:default;}
+.btn-outline{background:transparent; color:var(--text); border-color:var(--border);}
+.btn-danger-outline{background:transparent; color:#F0A0A0; border-color:var(--danger);}
+
+.status-pill{display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; font-size:11.5px; font-weight:700;}
+.status-pill.none{background:rgba(154,163,178,.15); color:var(--text-muted);}
+.status-pill.active{background:rgba(46,125,91,.18); color:#5FCF9C;}
+.status-pill.canceling{background:rgba(198,161,91,.18); color:var(--gold);}
+.status-pill.failed{background:rgba(178,59,59,.18); color:#F0A0A0;}
+.status-pill .dot{width:6px; height:6px; border-radius:50%; background:currentColor;}
+
+.card-on-file{display:flex; align-items:center; justify-content:space-between; padding:16px 18px; background:var(--surface-2); border-radius:12px; margin-bottom:16px;}
+.card-icon{width:34px; height:24px; border-radius:5px; background:linear-gradient(135deg,#3a3a3a,#111); display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:800; letter-spacing:.5px;}
+
+table{width:100%; border-collapse:collapse;}
+th{text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); font-weight:700; padding-bottom:12px; border-bottom:1px solid var(--border);}
+td{padding:14px 0; font-size:14px; border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+.empty-row{color:var(--text-muted); font-size:13.5px; padding:10px 0;}
+.tag{font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:999px;}
+.tag.scheduled{background:rgba(198,161,91,.18); color:var(--gold);}
+.tag.completed{background:rgba(46,125,91,.18); color:#5FCF9C;}
+.tag.canceled{background:rgba(154,163,178,.15); color:var(--text-muted);}
+.tag.no_show{background:rgba(154,163,178,.15); color:var(--text-muted);}
+.tag.payment_failed{background:rgba(178,59,59,.18); color:#F0A0A0;}
+.sched-time{color:var(--text-muted); font-size:12.5px; margin-top:3px;}
+.msg{font-size:12.5px; margin-top:12px; display:none;}
+.msg.error{color:#F0A0A0;}
+.msg.ok{color:#5FCF9C;}
+.tier-row{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:8px;}
+.tier-row .btn{flex:1; min-width:180px;}
+
+.modal-backdrop{display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); align-items:center; justify-content:center; padding:24px; z-index:1000;}
+.modal-backdrop.open{display:flex;}
+.modal{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px; max-width:480px; width:100%;}
+.modal h3{font-size:16px; font-weight:800; margin-bottom:14px; text-transform:none; letter-spacing:0;}
+.modal .waiver-box{background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:14px; max-height:220px; overflow-y:auto; font-size:12.5px; line-height:1.6; color:var(--text-muted); white-space:pre-line; margin-bottom:14px;}
+.modal .waiver-check{display:flex; align-items:flex-start; gap:10px; font-size:13px; color:var(--text-muted); margin-bottom:16px;}
+.modal .waiver-check input{margin-top:3px;}
+.modal .modal-actions{display:flex; gap:10px;}
+.modal .modal-actions .btn{margin-top:0;}
+.res-list{display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:14px;}
+.res-item{display:flex; gap:14px; align-items:flex-start; padding:16px; background:var(--surface-2); border:1px solid var(--border); border-radius:12px;}
+.res-item:hover{border-color:var(--gold);}
+.res-icon{flex:0 0 38px; height:46px; border-radius:6px; background:var(--navy); color:var(--gold); font-size:10px; font-weight:800; display:flex; align-items:center; justify-content:center; letter-spacing:.5px;}
+.res-item b{display:block; font-size:14px; margin-bottom:4px;}
+.res-item span{display:block; font-size:12.5px; color:var(--text-muted); line-height:1.45;}
+.res-item em{display:block; font-style:normal; font-size:12px; font-weight:700; color:var(--gold); margin-top:8px;}
+</style>
+<link rel="stylesheet" href="/ui.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="app">
+<div class="sidebar">
+<div class="logo">APOLLO</div>
+<nav>
+<a class="active" href="#">🏠 Dashboard</a>
+
+<a href="book-now.html">📅 Book a Session</a>
+<a href="schedule.html">🗓️ Classes &amp; Online Booking</a>
+<a href="client-account.html">👤 My Account &amp; Credits</a>
+<a href="#resourcesCard" id="resourcesNavLink" style="display:none;">📚 My Resources</a>
+<a href="billing-setup.html?role=client">💳 Billing</a>
+<a href="client-intake.html">📝 Intake Form</a>
+<a href="#" id="logoutLink">🚪 Log Out</a>
+</nav>
+<div class="bottom"><a href="index.html" style="color:var(--text-muted);">&larr; Back to site</a><br><br>Apollo Gym<br>Client Portal</div>
+</div>
+
+<div class="main">
+<div class="topbar">
+<h1 id="welcomeHeading">Welcome back…</h1>
+<div class="who">
+<span id="whoName">&nbsp;</span>
+<div class="avatar" id="avatarInitials">–</div>
+</div>
+</div>
+
+<div class="card" id="intakeBanner" style="display:none; margin-bottom:22px; border-color:var(--gold);">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;">
+<div><h3 style="margin-bottom:6px; color:var(--gold);">Complete your intake form</h3><p style="color:var(--text-muted); font-size:14px; line-height:1.5;">About 5 minutes. Your coach needs your goals and health screen before your first session.</p></div>
+<a class="btn btn-primary" href="client-intake.html">Start Intake</a>
+</div>
+</div>
+
+<div class="card" id="resourcesCard" style="display:none; margin-bottom:22px;">
+<h3>My Resources</h3>
+<div class="res-list" id="resourcesList"></div>
+</div>
+
+<div class="grid">
+<div class="card">
+<h3>Membership Status</h3>
+<div id="membershipNone">
+<p style="color:var(--text-muted); font-size:14px; margin-bottom:18px;">You don't have an active membership yet. Join the Personal Training Membership to get monthly sessions, a body composition scan, and nutrition coaching — billed automatically once you're set up.</p>
+<button class="btn btn-primary" id="joinBtn" type="button">Join Personal Training Membership — $999/mo</button>
+<p class="msg error" id="joinError"></p>
+</div>
+<div id="membershipActive" style="display:none;">
+<div style="margin-bottom:18px;">
+<span class="status-pill active" id="membershipPill"><span class="dot"></span> Active</span>
+</div>
+<div id="ptRequest" style="border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:18px;">
+<div style="font-weight:800; font-size:15px; margin-bottom:6px;">Request a PT Session</div>
+<p style="color:var(--text-muted); font-size:13.5px; margin-bottom:12px; line-height:1.5;">Pick up to 3 times that work for you. We'll confirm one by text or email, usually within one business day.</p>
+<label style="display:block; font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">1st choice</label>
+<input type="datetime-local" class="ptTime" step="1800" style="width:100%; margin-bottom:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2, #1E2330); color:inherit; font:inherit; color-scheme:dark;">
+<label style="display:block; font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">2nd choice (optional)</label>
+<input type="datetime-local" class="ptTime" step="1800" style="width:100%; margin-bottom:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2, #1E2330); color:inherit; font:inherit; color-scheme:dark;">
+<label style="display:block; font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:4px;">3rd choice (optional)</label>
+<input type="datetime-local" class="ptTime" step="1800" style="width:100%; margin-bottom:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2, #1E2330); color:inherit; font:inherit; color-scheme:dark;">
+<textarea id="ptNote" maxlength="500" rows="2" placeholder="Anything we should know? (optional)" style="width:100%; margin-bottom:12px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2, #1E2330); color:inherit; font:inherit; resize:vertical;"></textarea>
+<button class="btn btn-primary" id="ptRequestBtn" type="button" style="width:100%;">Send Request</button>
+<p class="msg" id="ptRequestMsg" style="margin-top:10px;"></p>
+</div>
+<p style="color:var(--text-muted); font-size:14px; margin-bottom:18px;" id="membershipCopy">Cancellation takes effect at the end of your current paid period — you'll keep full access through then, and it simply won't renew. There are no refunds for the current period.</p>
+<button class="btn btn-danger-outline" id="cancelBtn" type="button">Cancel Membership</button>
+<p class="msg error" id="cancelError"></p>
+</div>
+</div>
+
+<div class="card">
+<h3>Payment Method</h3>
+<div id="pmLoading" style="color:var(--text-muted); font-size:13.5px;">Loading…</div>
+<div id="pmNone" style="display:none;">
+<div class="card-on-file"><span style="color:var(--text-muted); font-size:13.5px;">No payment method on file yet.</span></div>
+<a class="btn btn-primary" href="billing-setup.html?role=client" style="width:100%;">Add Payment Method</a>
+</div>
+<div id="pmSet" style="display:none;">
+<div class="card-on-file">
+<div style="display:flex; align-items:center; gap:12px;">
+<div class="card-icon" id="pmIcon">CARD</div>
+<div>
+<div id="pmLabel" style="font-size:14px; font-weight:600;"></div>
+<div id="pmSub" style="font-size:12px; color:var(--text-muted);"></div>
+</div>
+</div>
+</div>
+<a class="btn btn-outline" href="billing-setup.html?role=client" style="width:100%;">Update Payment Method</a>
+</div>
+</div>
+
+<div class="card" style="display:none">
+<h3>Cold Plunge Membership</h3>
+<div id="coldPlungeNone">
+<p style="color:var(--text-muted); font-size:14px; margin-bottom:18px;">Unlimited cold plunge access, billed monthly. Founders rate — locked in at this price as long as your membership stays active.</p>
+<button class="btn btn-primary" id="coldPlungeJoinBtn" type="button">Join Cold Plunge — $115/mo (Founders Rate)</button>
+<p class="msg error" id="coldPlungeJoinError"></p>
+</div>
+<div id="coldPlungeActive" style="display:none;">
+<div style="margin-bottom:18px;">
+<span class="status-pill active" id="coldPlungePill"><span class="dot"></span> Active</span>
+</div>
+<a class="btn btn-primary" href="#" style="width:100%; margin-bottom:12px;">Book a Cold Plunge</a><p style="color:var(--text-muted); font-size:14px; margin-bottom:18px;" id="coldPlungeCopy">Cancellation takes effect at the end of your current paid period — you'll keep full access through then, and it simply won't renew. There are no refunds for the current period.</p>
+<button class="btn btn-danger-outline" id="coldPlungeCancelBtn" type="button">Cancel Cold Plunge Membership</button>
+<p class="msg error" id="coldPlungeCancelError"></p>
+</div>
+</div>
+
+<div class="card" style="display:none">
+<h3>Contrast Therapy Membership <span style="font-size:11px; font-weight:800; color:var(--gold); background:rgba(198,161,91,.15); padding:3px 9px; border-radius:999px; vertical-align:middle;">Coming Soon</span></h3>
+<div id="contrastTherapyNone">
+<p style="color:var(--text-muted); font-size:14px; margin-bottom:18px;">Hot/cold contrast therapy is launching once our sauna is installed. Right now we only offer Cold Plunge — see the card above to join.</p>
+<button class="btn btn-outline" id="contrastTherapyJoinBtn" type="button" disabled>Coming Soon</button>
+<p class="msg error" id="contrastTherapyJoinError"></p>
+</div>
+<div id="contrastTherapyActive" style="display:none;">
+<div style="margin-bottom:18px;">
+<span class="status-pill active" id="contrastTherapyPill"><span class="dot"></span> Active</span>
+</div>
+<p style="color:var(--text-muted); font-size:14px; margin-bottom:18px;" id="contrastTherapyCopy">Cancellation takes effect at the end of your current paid period — you'll keep full access through then, and it simply won't renew. There are no refunds for the current period.</p>
+<button class="btn btn-danger-outline" id="contrastTherapyCancelBtn" type="button">Cancel Contrast Therapy Membership</button>
+<p class="msg error" id="contrastTherapyCancelError"></p>
+</div>
+</div>
+
+<div class="card" style="display:none">
+<h3>Longevity Lab: Small Group Training</h3>
+<div id="resetBooking" style="display:none; margin-bottom:18px;">
+<span class="status-pill active" style="margin-bottom:12px;"><span class="dot"></span> 6-Week Longevity Reset</span>
+<p style="color:var(--text-muted); font-size:14px; margin:12px 0 14px;">Your Reset includes 3 classes a week. Set your 3 weekly times once and we book all 6 weeks. Move any single class there too.</p>
+<a class="btn btn-primary" href="#" style="width:100%;">My Reset Classes</a>
+<a href="#" style="display:block; text-align:center; color:var(--gold); font-size:13px; font-weight:700; margin-top:10px;">Training before your start date? Book a class</a>
+</div>
+<div id="smallGroupNone">
+<p style="color:var(--text-muted); font-size:14px; margin-bottom:18px;">Coached small group strength, capped at 5. Mon–Thu 7:00 AM, 12:00 PM &amp; 6:00 PM, Fri 7:00 AM, Sat 8:00 &amp; 9:00 AM. Pick a tier; you can switch later by canceling and rejoining.</p>
+<div class="tier-row">
+<button class="btn btn-outline" id="smallGroup2xBtn" type="button">2x/week — $349/mo</button>
+<button class="btn btn-primary" id="smallGroup3xBtn" type="button">3x/week — $449/mo</button>
+<button class="btn btn-outline" id="smallGroupUnlBtn" type="button">Unlimited + Nutrition — $549/mo</button>
+</div>
+<p class="msg error" id="smallGroupJoinError"></p>
+</div>
+<div id="smallGroupActive" style="display:none;">
+<div style="margin-bottom:18px;">
+<span class="status-pill active" id="smallGroupPill"><span class="dot"></span> Active</span>
+</div>
+<a class="btn btn-primary" href="#" style="width:100%; margin-bottom:12px;">Book a Longevity Lab Class</a><p style="color:var(--text-muted); font-size:14px; margin-bottom:18px;" id="smallGroupCopy">Cancellation takes effect at the end of your current paid period — you'll keep full access through then, and it simply won't renew. There are no refunds for the current period.</p>
+<button class="btn btn-danger-outline" id="smallGroupCancelBtn" type="button">Cancel Longevity Lab Membership</button>
+<p class="msg error" id="smallGroupCancelError"></p>
+</div>
+</div>
+</div>
+
+<div class="card" style="display:none;margin-bottom:22px;">
+<h3>Nutrition Coaching</h3>
+<div id="nutritionNone">
+<p style="color:var(--text-muted); font-size:14px; margin-bottom:18px; line-height:1.55;">PN1-certified habit coaching: a monthly 30-minute 1:1, weekly check-ins, and a simple meal framework built around your life. Included free with Longevity Lab Unlimited.</p>
+<button class="btn btn-primary" id="nutritionJoinBtn" type="button">Add Nutrition Coaching — $129/mo</button>
+<p class="msg error" id="nutritionJoinError"></p>
+</div>
+<div id="nutritionIncluded" style="display:none;">
+<span class="status-pill active"><span class="dot"></span> Included with Unlimited</span>
+<p style="color:var(--text-muted); font-size:14px; margin-top:14px;">Your coach will schedule your monthly nutrition session. Keep your intake form up to date.</p>
+</div>
+<div id="nutritionActive" style="display:none;">
+<div style="margin-bottom:18px;"><span class="status-pill active" id="nutritionPill"><span class="dot"></span> Active</span></div>
+<p style="color:var(--text-muted); font-size:14px; margin-bottom:18px;" id="nutritionCopy">Cancellation takes effect at the end of your current paid period, and there are no refunds for the current period.</p>
+<button class="btn btn-danger-outline" id="nutritionCancelBtn" type="button">Cancel Nutrition Coaching</button>
+<p class="msg error" id="nutritionCancelError"></p>
+</div>
+</div>
+
+<div class="card" style="margin-bottom:22px;">
+<h3>Upcoming &amp; Recent Sessions</h3>
+<table>
+<thead><tr><th>Date &amp; Time</th><th>Status</th><th>Trainer</th></tr></thead>
+<tbody id="sessionRows"><tr><td colspan="3" class="empty-row">Loading…</td></tr></tbody>
+</table>
+</div>
+
+<div class="card" style="display:none;margin-bottom:22px;">
+<h3>Enjoying Apollo?</h3>
+<p style="color:var(--text-muted); font-size:14px; line-height:1.55; margin-bottom:16px;">A quick review helps other people in Glendale find us. It takes about a minute.</p>
+<div style="display:flex; gap:12px; flex-wrap:wrap;">
+<a class="btn btn-primary" href="#" target="_blank" rel="noopener">&#9733; Review us on Google</a>
+<a class="btn btn-outline" href="#" target="_blank" rel="noopener">Find us on Yelp</a>
+</div>
+</div>
+
+<div class="card">
+<h3>Billing History</h3>
+<table>
+<thead><tr><th>Date</th><th>Description</th><th>Amount</th></tr></thead>
+<tbody>
+<tr><td colspan="3" class="empty-row">Billing history is available on the admin side once you've made your first charge. A client-facing invoice list is coming soon.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<div class="modal-backdrop" id="waiverModal">
+<div class="modal">
+<h3 id="waiverModalTitle">Liability Waiver</h3>
+<div class="waiver-box" id="waiverModalText">Loading…</div>
+<label class="waiver-check"><input type="checkbox" id="waiverModalCheck"> I am 18 or older, and I have read and agree to the waiver above.</label>
+<p class="msg error" id="waiverModalError"></p>
+<div class="modal-actions">
+<button class="btn btn-outline" id="waiverModalCancel" type="button" style="flex:1;">Cancel</button>
+<button class="btn btn-primary" id="waiverModalAccept" type="button" style="flex:1;">Accept &amp; Continue</button>
+</div>
+</div>
+</div>
+
+<script>
+function fmtDate(ms) {
+if (!ms) return '';
+var d = new Date(ms);
+return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function renderMembership(data) {
+var noneEl = document.getElementById('membershipNone');
+var activeEl = document.getElementById('membershipActive');
+var pill = document.getElementById('membershipPill');
+var copy = document.getElementById('membershipCopy');
+var cancelBtn = document.getElementById('cancelBtn');
+
+if (data.membershipStatus === 'active') {
+noneEl.style.display = 'none';
+activeEl.style.display = 'block';
+if (data.cancelAtPeriodEnd) {
+pill.className = 'status-pill canceling';
+pill.innerHTML = '<span class="dot"></span> Cancels ' + fmtDate(data.currentPeriodEnd);
+copy.textContent = 'You\'ll keep full access through ' + fmtDate(data.currentPeriodEnd) + ', then your membership will end. No refund is issued for the current period.';
+cancelBtn.style.display = 'none';
+} else {
+pill.className = 'status-pill active';
+pill.innerHTML = '<span class="dot"></span> Active';
+cancelBtn.style.display = 'inline-flex';
+}
+if (data.paymentFailed) {
+pill.className = 'status-pill failed';
+pill.innerHTML = '<span class="dot"></span> Payment failed';
+copy.textContent = 'Your last renewal charge failed. Update your payment method to keep your membership active.';
+}
+} else {
+noneEl.style.display = 'block';
+activeEl.style.display = 'none';
+}
+}
+
+// Generic renderer for the three standalone add-on memberships (Cold
+// Plunge, Contrast Therapy, Small Group) — they all follow the exact same
+// none/active/canceling/failed states, just with different field prefixes
+// and DOM id prefixes.
+function renderAddonMembership(prefix, statusValue, cancelAtPeriodEnd, currentPeriodEnd, paymentFailed) {
+var noneEl = document.getElementById(prefix + 'None');
+var activeEl = document.getElementById(prefix + 'Active');
+var pill = document.getElementById(prefix + 'Pill');
+var copy = document.getElementById(prefix + 'Copy');
+var cancelBtn = document.getElementById(prefix + 'CancelBtn');
+
+if (statusValue === 'active') {
+noneEl.style.display = 'none';
+activeEl.style.display = 'block';
+if (cancelAtPeriodEnd) {
+pill.className = 'status-pill canceling';
+pill.innerHTML = '<span class="dot"></span> Cancels ' + fmtDate(currentPeriodEnd);
+copy.textContent = 'You\'ll keep full access through ' + fmtDate(currentPeriodEnd) + ', then this membership will end. No refund is issued for the current period.';
+cancelBtn.style.display = 'none';
+} else {
+pill.className = 'status-pill active';
+pill.innerHTML = '<span class="dot"></span> Active';
+cancelBtn.style.display = 'inline-flex';
+}
+if (paymentFailed) {
+pill.className = 'status-pill failed';
+pill.innerHTML = '<span class="dot"></span> Payment failed';
+copy.textContent = 'A recent renewal charge on your account failed. Update your payment method to keep your membership(s) active.';
+}
+} else {
+noneEl.style.display = 'block';
+activeEl.style.display = 'none';
+}
+}
+
+async function loadPaymentMethod() {
+try {
+var res = await fetch('/api/billing/payment-method?as=client');
+var data = await res.json();
+document.getElementById('pmLoading').style.display = 'none';
+if (!res.ok || !data.hasPaymentMethod) {
+document.getElementById('pmNone').style.display = 'block';
+return;
+}
+document.getElementById('pmSet').style.display = 'block';
+if (data.type === 'card') {
+document.getElementById('pmIcon').textContent = (data.brand || 'CARD').toUpperCase().slice(0,4);
+document.getElementById('pmLabel').textContent = (data.brand || 'Card') + ' •••• ' + (data.last4 || '');
+document.getElementById('pmSub').textContent = 'Credit card — 1.5% service fee applies to charges (Apollo Gym covers the other 1.5% of the card processing cost)';
+} else {
+document.getElementById('pmIcon').textContent = 'BANK';
+document.getElementById('pmLabel').textContent = (data.brand || 'Bank account') + ' •••• ' + (data.last4 || '');
+document.getElementById('pmSub').textContent = 'ACH bank transfer — no fee';
+}
+} catch (e) {
+document.getElementById('pmLoading').textContent = 'Could not load payment method.';
+}
+}
+
+function statusLabel(s) {
+return { scheduled: 'Scheduled', completed: 'Completed', canceled: 'Canceled', no_show: 'No-Show', payment_failed: 'Payment Failed' }[s] || s;
+}
+
+function fmtWhen(startMs, endMs) {
+var s = new Date(startMs), e = new Date(endMs);
+var dateStr = s.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+var startStr = s.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+var endStr = e.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+return dateStr + ' · ' + startStr + ' – ' + endStr;
+}
+
+async function loadSessions() {
+var rows = document.getElementById('sessionRows');
+try {
+var from = Date.now() - 24 * 60 * 60 * 1000;
+var res = await fetch('/api/sessions/list?from=' + from);
+var data = await res.json();
+if (!res.ok || !data.sessions || !data.sessions.length) {
+rows.innerHTML = '<tr><td colspan="3" class="empty-row">No upcoming sessions yet. Your trainer schedules sessions directly — ask them to add you, or <a href="book-now.html" style="color:var(--gold); font-weight:700;">request a booking &rarr;</a></td></tr>';
+return;
+}
+rows.innerHTML = data.sessions.map(function(s){
+return '<tr>' +
+'<td>' + fmtWhen(s.startTime, s.endTime) + '</td>' +
+'<td><span class="tag ' + s.status + '">' + statusLabel(s.status) + '</span></td>' +
+'<td>' + (s.trainerEmail || '—') + '</td>' +
+'</tr>';
+}).join('');
+} catch (e) {
+rows.innerHTML = '<tr><td colspan="3" class="empty-row">Could not load sessions.</td></tr>';
+}
+}
+
+// Client-only resources (PDF guides) uploaded by the admin in
+// Admin -> Client Resources. Files are served by /api/clients/resources/file,
+// which checks the client session, so they're never publicly reachable.
+async function loadResources() {
+try {
+var res = await fetch('/api/clients/resources', { cache: 'no-store' });
+if (!res.ok) return;
+var data = await res.json();
+var items = data.resources || [];
+if (!items.length) return;
+var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+document.getElementById('resourcesList').innerHTML = items.map(function(r){
+return '<a class="res-item" target="_blank" rel="noopener" href="/api/clients/resources/file?id=' + encodeURIComponent(r.id) + '">' +
+'<div class="res-icon">PDF</div><div><b>' + esc(r.title) + '</b><span>' + esc(r.description || '') + '</span><em>Open &rarr;</em></div></a>';
+}).join('');
+document.getElementById('resourcesCard').style.display = 'block';
+document.getElementById('resourcesNavLink').style.display = 'flex';
+} catch (e) {}
+}
+
+(async function(){
+try {
+var res = await fetch('/api/clients/me');
+if (!res.ok) { window.location.href = 'client-portal.html'; return; }
+var data = await res.json();
+var name = data.name || '';
+document.getElementById('welcomeHeading').textContent = 'Welcome back, ' + name.split(' ')[0] + '.';
+document.getElementById('whoName').textContent = name;
+var initials = name.split(' ').map(function(p){ return p[0] || ''; }).join('').slice(0,2).toUpperCase();
+document.getElementById('avatarInitials').textContent = initials || '–';
+
+renderMembership(data);
+renderAddonMembership('coldPlunge', data.coldPlungeStatus, data.coldPlungeCancelAtPeriodEnd, data.coldPlungeCurrentPeriodEnd, data.paymentFailed);
+renderAddonMembership('contrastTherapy', data.contrastTherapyStatus, data.contrastTherapyCancelAtPeriodEnd, data.contrastTherapyCurrentPeriodEnd, data.paymentFailed);
+renderAddonMembership('smallGroup', data.smallGroupStatus, data.smallGroupCancelAtPeriodEnd, data.smallGroupCurrentPeriodEnd, data.paymentFailed);
+if (data.nutritionIncluded) {
+document.getElementById('nutritionNone').style.display = 'none';
+document.getElementById('nutritionActive').style.display = 'none';
+document.getElementById('nutritionIncluded').style.display = 'block';
+} else {
+renderAddonMembership('nutrition', data.nutritionStatus, data.nutritionCancelAtPeriodEnd, data.nutritionCurrentPeriodEnd, data.paymentFailed);
+}
+if (!data.intakeCompletedAt) document.getElementById('intakeBanner').style.display = 'block';
+if (data.smallGroupStatus === 'active' && data.smallGroupTier) {
+var tierLabel;
+if (typeof data.smallGroupCustomAmountCents === 'number') {
+var sgDollars = (data.smallGroupCustomAmountCents / 100).toFixed(2).replace(/\.00$/, '');
+tierLabel = 'Small Group Training — $' + sgDollars + '/mo';
+} else {
+tierLabel = ({ '2x': 'Longevity Lab 2x/week — $349/mo', '3x': 'Longevity Lab 3x/week — $449/mo', 'unlimited': 'Longevity Lab Unlimited — $549/mo', '12': '12 Sessions/mo — $760/mo', '8': '8 Sessions/mo — $550/mo' })[data.smallGroupTier] || 'Longevity Lab';
+}
+document.getElementById('smallGroupCopy').textContent = 'You\'re on the ' + tierLabel + ' tier. ' + document.getElementById('smallGroupCopy').textContent;
+}
+loadPaymentMethod();
+loadSessions();
+loadResources();
+} catch (e) {
+window.location.href = 'client-portal.html';
+}
+})();
+
+document.getElementById('logoutLink').addEventListener('click', async function(e){
+e.preventDefault();
+await fetch('/api/clients/logout', { method: 'POST' });
+window.location.href = 'client-portal.html';
+});
+
+// Shows the liability waiver modal, loading its text fresh from
+// /api/waivers/text (single source of truth — see _lib/waiver.mts) and
+// resolves once the user has checked the box, clicked Accept, and the
+// acceptance has been recorded server-side via /api/waivers/accept. Used
+// as a retry step whenever a purchase endpoint responds with
+// {code:"waiver_required"} (412) — see fetchWithWaiver below.
+function ensureWaiverAccepted(context) {
+return new Promise(async function(resolve, reject){
+var modal = document.getElementById('waiverModal');
+var textEl = document.getElementById('waiverModalText');
+var checkEl = document.getElementById('waiverModalCheck');
+var errEl = document.getElementById('waiverModalError');
+var acceptBtn = document.getElementById('waiverModalAccept');
+var cancelBtn = document.getElementById('waiverModalCancel');
+
+checkEl.checked = false;
+errEl.style.display = 'none';
+acceptBtn.disabled = false;
+acceptBtn.textContent = 'Accept & Continue';
+textEl.textContent = 'Loading…';
+modal.classList.add('open');
+
+try {
+var res = await fetch('/api/waivers/text');
+var data = await res.json();
+document.getElementById('waiverModalTitle').textContent = data.title || 'Liability Waiver';
+textEl.textContent = data.text || '';
+} catch (e) {
+textEl.textContent = 'Could not load the waiver. Please close this and try again.';
+}
+
+function cleanup() {
+modal.classList.remove('open');
+acceptBtn.removeEventListener('click', onAccept);
+cancelBtn.removeEventListener('click', onCancel);
+}
+async function onAccept() {
+if (!checkEl.checked) {
+errEl.textContent = 'Please check the box to accept the waiver.';
+errEl.style.display = 'block';
+return;
+}
+acceptBtn.disabled = true;
+acceptBtn.textContent = 'Saving…';
+try {
+var acceptRes = await fetch('/api/waivers/accept?as=client', {
+method: 'POST',
+headers: { 'content-type': 'application/json' },
+body: JSON.stringify({ context: context })
+});
+if (!acceptRes.ok) throw new Error('Could not record your acceptance.');
+cleanup();
+resolve();
+} catch (e) {
+errEl.textContent = 'Something went wrong. Please try again.';
+errEl.style.display = 'block';
+acceptBtn.disabled = false;
+acceptBtn.textContent = 'Accept & Continue';
+}
+}
+function onCancel() {
+cleanup();
+reject(new Error('waiver_declined'));
+}
+acceptBtn.addEventListener('click', onAccept);
+cancelBtn.addEventListener('click', onCancel);
+});
+}
+
+// Wraps a POST call to a billing endpoint. If the server responds with
+// {code:"waiver_required"}, shows the waiver modal and, once accepted,
+// automatically retries the same call once (the endpoint will now see the
+// acceptance and proceed normally).
+async function fetchWithWaiver(url, options, waiverContext) {
+var res = await fetch(url, options);
+var data = await res.json();
+if (!res.ok && data && data.code === 'waiver_required') {
+await ensureWaiverAccepted(waiverContext);
+res = await fetch(url, options);
+data = await res.json();
+}
+return { res: res, data: data };
+}
+
+// Generic click-handler wiring for a "join" button. Handles the
+// waiver-required retry, the "no payment method yet" redirect, and
+// disabled/label state — shared by all four join buttons below so the
+// per-membership code is just the URL, body, and labels.
+function wireJoinButton(btnId, errId, url, body, waiverContext, busyLabel, idleLabel) {
+var btn = document.getElementById(btnId);
+if (!btn) return;
+btn.addEventListener('click', async function(){
+var errEl = document.getElementById(errId);
+errEl.style.display = 'none';
+btn.disabled = true;
+btn.textContent = busyLabel;
+try {
+var options = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) };
+var result = await fetchWithWaiver(url, options, waiverContext);
+if (!result.res.ok) {
+if (result.data.error && result.data.error.indexOf('payment method') !== -1) {
+window.location.href = 'billing-setup.html?role=client';
+return;
+}
+errEl.textContent = result.data.error || 'Could not start membership.';
+errEl.style.display = 'block';
+btn.disabled = false;
+btn.textContent = idleLabel;
+return;
+}
+window.location.reload();
+} catch (e) {
+if (e && e.message === 'waiver_declined') {
+btn.disabled = false;
+btn.textContent = idleLabel;
+return;
+}
+errEl.textContent = 'Something went wrong. Please try again.';
+errEl.style.display = 'block';
+btn.disabled = false;
+btn.textContent = idleLabel;
+}
+});
+}
+
+// Generic click-handler wiring for a "cancel" button — shared by all four
+// cancel buttons below.
+function wireCancelButton(btnId, errId, url, confirmMsg, busyLabel, idleLabel) {
+var btn = document.getElementById(btnId);
+if (!btn) return;
+btn.addEventListener('click', async function(){
+var errEl = document.getElementById(errId);
+errEl.style.display = 'none';
+if (!confirm(confirmMsg)) return;
+btn.disabled = true;
+btn.textContent = busyLabel;
+try {
+var res = await fetch(url, { method: 'POST' });
+var data = await res.json();
+if (!res.ok) {
+errEl.textContent = data.error || 'Could not cancel.';
+errEl.style.display = 'block';
+btn.disabled = false;
+btn.textContent = idleLabel;
+return;
+}
+window.location.reload();
+} catch (e) {
+errEl.textContent = 'Something went wrong. Please try again.';
+errEl.style.display = 'block';
+btn.disabled = false;
+btn.textContent = idleLabel;
+}
+});
+}
+
+wireJoinButton('joinBtn', 'joinError', '/api/billing/start-membership?as=client', { plan: 'training' }, 'training_membership', 'Starting membership…', 'Join Personal Training Membership — $999/mo');
+wireCancelButton('cancelBtn', 'cancelError', '/api/billing/cancel-membership?as=client', 'Cancel your membership? You\'ll keep access through the end of your current paid period, then it won\'t renew. No refund is issued.', 'Cancelling…', 'Cancel Membership');
+
+wireJoinButton('coldPlungeJoinBtn', 'coldPlungeJoinError', '/api/billing/start-cold-plunge?as=client', {}, 'cold_plunge_membership', 'Starting membership…', 'Join Cold Plunge — $115/mo (Founders Rate)');
+wireCancelButton('coldPlungeCancelBtn', 'coldPlungeCancelError', '/api/billing/cancel-cold-plunge?as=client', 'Cancel your Cold Plunge Membership? You\'ll keep access through the end of your current paid period, then it won\'t renew. No refund is issued.', 'Cancelling…', 'Cancel Cold Plunge Membership');
+
+// Contrast Therapy join button is intentionally left unwired (and disabled
+// in the markup above) — the service isn't available yet, see
+// stripe-start-contrast-therapy.mts's CONTRAST_THERAPY_AVAILABLE guard.
+// Cancel stays wired in case an existing membership is ever activated
+// manually before the public launch.
+wireCancelButton('contrastTherapyCancelBtn', 'contrastTherapyCancelError', '/api/billing/cancel-contrast-therapy?as=client', 'Cancel your Contrast Therapy Membership? You\'ll keep access through the end of your current paid period, then it won\'t renew. No refund is issued.', 'Cancelling…', 'Cancel Contrast Therapy Membership');
+
+wireJoinButton('smallGroup2xBtn', 'smallGroupJoinError', '/api/billing/start-small-group?as=client', { tier: '2x' }, 'small_group_membership', 'Starting membership…', '2x/week — $349/mo');
+wireJoinButton('smallGroup3xBtn', 'smallGroupJoinError', '/api/billing/start-small-group?as=client', { tier: '3x' }, 'small_group_membership', 'Starting membership…', '3x/week — $449/mo');
+wireJoinButton('smallGroupUnlBtn', 'smallGroupJoinError', '/api/billing/start-small-group?as=client', { tier: 'unlimited' }, 'small_group_membership', 'Starting membership…', 'Unlimited + Nutrition — $549/mo');
+wireCancelButton('smallGroupCancelBtn', 'smallGroupCancelError', '/api/billing/cancel-small-group?as=client', 'Cancel your Small Group Training Membership? You\'ll keep access through the end of your current paid period, then it won\'t renew. No refund is issued.', 'Cancelling…', 'Cancel Longevity Lab Membership');
+
+// Nutrition Coaching add-on. Requires a completed intake form first.
+(function(){
+var btn = document.getElementById('nutritionJoinBtn');
+if (!btn) return;
+btn.addEventListener('click', async function(){
+var errEl = document.getElementById('nutritionJoinError');
+errEl.style.display = 'none';
+btn.disabled = true; btn.textContent = 'Starting…';
+try {
+var res = await fetch('/api/billing/start-nutrition?as=client', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+var data = await res.json();
+if (!res.ok) {
+if (data.code === 'intake_required') { window.location.href = 'client-intake.html'; return; }
+if (data.error && data.error.indexOf('payment method') !== -1) { window.location.href = 'billing-setup.html?role=client'; return; }
+errEl.textContent = data.error || 'Could not start Nutrition Coaching.'; errEl.style.display = 'block';
+btn.disabled = false; btn.textContent = 'Add Nutrition Coaching — $129/mo'; return;
+}
+window.location.reload();
+} catch (e) {
+errEl.textContent = 'Something went wrong. Please try again.'; errEl.style.display = 'block';
+btn.disabled = false; btn.textContent = 'Add Nutrition Coaching — $129/mo';
+}
+});
+})();
+wireCancelButton('nutritionCancelBtn', 'nutritionCancelError', '/api/billing/cancel-nutrition?as=client', 'Cancel Nutrition Coaching? It stays active through the end of your current paid period, then won\'t renew. No refund is issued.', 'Cancelling…', 'Cancel Nutrition Coaching');
+</script>
+<script>
+// PT Membership: "Request + confirm" session requests.
+(function(){
+var btn = document.getElementById('ptRequestBtn'), msg = document.getElementById('ptRequestMsg');
+if (!btn) return;
+function say(t, ok){ msg.textContent = t; msg.style.display = 'block'; msg.style.color = ok ? '#5FCF9C' : '#F0A0A0'; }
+btn.addEventListener('click', function(){
+var times = Array.prototype.map.call(document.querySelectorAll('.ptTime'), function(i){ return i.value; }).filter(Boolean);
+if (!times.length) { say('Pick at least one day and time.'); return; }
+btn.disabled = true; btn.textContent = 'Sending…';
+fetch('/api/clients/pt-request', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ times: times, note: document.getElementById('ptNote').value }) })
+.then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
+.then(function(res){
+btn.disabled = false; btn.textContent = 'Send Request';
+if (!res.ok) { say(res.d.error || 'Could not send your request.'); return; }
+document.querySelectorAll('.ptTime').forEach(function(i){ i.value = ''; }); document.getElementById('ptNote').value = '';
+say('Request sent. We\'ll confirm your session by text or email, usually within one business day.', true);
+}).catch(function(){ btn.disabled = false; btn.textContent = 'Send Request'; say('Something went wrong. Please try again.'); });
+});
+})();
+
+// 6-Week Longevity Reset buyers: show the class booking button.
+fetch('/api/public/small-group/availability').then(function(r){ return r.json(); }).then(function(d){
+if (d && d.isReset) document.getElementById('resetBooking').style.display = 'block';
+}).catch(function(){});
+</script>
+<script src="/pwa.js"></script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Book a session</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0B0E14">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0E14;--surface:#171B24;--surface-2:#1E2330;--border:#2A3040;--text:#F5F6F8;--muted:#9AA3B2;--gold:#C6A15B;--green:#7BD88F;--red:#F0A0A0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:Inter,-apple-system,sans-serif;font-size:15px}
+a{color:inherit;text-decoration:none}
+.top{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;border-bottom:1px solid var(--border)}
+.top .logo{font-weight:800;letter-spacing:2px}.top a{color:var(--gold);font-weight:700;font-size:13.5px}
+body.embed .top{display:none}
+body.app .top{display:none}
+.wrap{max-width:980px;margin:0 auto;padding:26px 20px 70px}
+h1{font-size:26px;font-weight:800;margin-bottom:6px}.sub{color:var(--muted);margin-bottom:20px;line-height:1.5}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tab{background:var(--surface);border:1px solid var(--border);color:var(--text);font:inherit;font-weight:600;font-size:13.5px;padding:9px 16px;border-radius:999px;cursor:pointer}
+.tab.on{background:var(--gold);color:#181103;border-color:var(--gold)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font:inherit}
+.day{margin-bottom:18px}.day h3{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.slots{display:flex;flex-wrap:wrap;gap:8px}
+.slot{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 14px;cursor:pointer;min-width:132px;font:inherit;color:var(--text);text-align:left}
+.slot:hover{border-color:var(--gold)}.slot b{display:block;font-size:15px}.slot span{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.slot.full{opacity:.85;border-style:dashed}.slot.full span{color:var(--gold)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.bk{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--border)}.bk:last-child{border-bottom:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer;border:1px solid var(--gold);background:var(--gold);color:#181103;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--border)}.btn.sm{padding:6px 12px;font-size:12px}
+.empty{color:var(--muted);padding:26px;text-align:center}
+.pill{display:inline-block;font-size:11px;font-weight:800;border-radius:99px;padding:2px 9px;background:var(--surface-2);color:var(--muted)}.pill.g{color:var(--green)}.pill.r{color:var(--red)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}.modal.open{display:flex}
+.modal>div{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;max-width:440px;width:100%}
+.modal h2{font-size:19px;margin-bottom:6px}.modal p{color:var(--muted);line-height:1.55;margin-bottom:14px;font-size:14px}
+.msg{margin:10px 0;font-size:13.5px;display:none}.msg.err{color:var(--red)}.msg.ok{color:var(--green)}
+#install{display:none}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--border);padding:12px 20px;display:none;justify-content:space-between;align-items:center;gap:12px;z-index:40}
+</style>
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="top"><div class="logo" id="biz">BOOK</div><div><a href="client-account.html" id="acctLink">My account</a> &nbsp; <a href="client-portal.html">Sign in</a></div></div>
+<div class="wrap">
+<h1>Book a session</h1>
+<p class="sub" id="policy">Pick what you'd like to do, then choose a time.</p>
+<div id="claimBox"></div>
+<div class="tabs" id="tabs"></div>
+<div class="row" id="filters" style="display:none"><label class="sub" style="margin:0">Trainer</label><select id="trainerSel"><option value="">Anyone available</option></select></div>
+<div id="slots"><div class="empty">Loading…</div></div>
+<h2 style="font-size:19px;margin:30px 0 10px">Your upcoming bookings <span class="pill" id="creditPill" style="display:none"></span></h2>
+<div class="card" id="mine"><div class="empty">Sign in to see your bookings.</div></div>
+<p><button class="btn ghost sm" id="install">Add to home screen</button></p>
+</div>
+
+<div class="modal" id="mConfirm"><div>
+<h2 id="cTitle">Confirm booking</h2><p id="cBody"></p>
+<div class="msg" id="cMsg"></div>
+<div style="display:flex;gap:10px"><button class="btn" id="cGo">Confirm</button><button class="btn ghost" id="cNo">Not now</button></div>
+</div></div>
+
+<script src="/pwa.js"></script>
+<script>
+(function(){
+var embed = /[?&]embed=1/.test(location.search); if (embed) document.body.classList.add('embed');
+var $ = function(id){ return document.getElementById(id); };
+var cfg = null, svc = null, mine = null, tz = 'America/Los_Angeles', pending = null;
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function api(url, body){ var o = body ? {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)} : {}; return fetch(url,o).then(function(r){ return r.json().then(function(d){ if(!r.ok){ var e=new Error(d.error||'Request failed'); e.status=r.status; e.code=d.code; throw e; } return d; }); }); }
+function fmtDay(ms){ return new Date(ms).toLocaleDateString('en-US',{timeZone:tz,weekday:'long',month:'long',day:'numeric'}); }
+function fmtTime(ms){ return new Date(ms).toLocaleTimeString('en-US',{timeZone:tz,hour:'numeric',minute:'2-digit'}); }
+function dayKey(ms){ return new Date(ms).toLocaleDateString('en-CA',{timeZone:tz}); }
+function msg(el,t,k){ el.className='msg '+(k||'ok'); el.textContent=t; el.style.display=t?'block':'none'; }
+
+function loadMine(){
+  return api('/api/book/mine').then(function(d){
+    mine = d;
+    $('acctLink').style.display='';
+    if (d.clientPays !== 'none') { $('creditPill').style.display='inline-block'; $('creditPill').textContent = d.credits + ' credit' + (d.credits===1?'':'s'); }
+    var h = '';
+    d.upcoming.forEach(function(b){ h += '<div class="bk"><div><b>'+esc(b.serviceName)+'</b><div class="sub" style="margin:2px 0 0">'+fmtDay(b.startTime)+' at '+fmtTime(b.startTime)+(b.trainerName?' with '+esc(b.trainerName):'')+'</div></div><button class="btn ghost sm" data-cancel="'+b.id+'" data-start="'+b.startTime+'">Cancel</button></div>'; });
+    d.waitlist.forEach(function(w){ h += '<div class="bk"><div><b>Waitlist</b> <span class="pill">'+(w.status==='offered'?'spot offered!':'waiting')+'</span><div class="sub" style="margin:2px 0 0">'+fmtDay(w.startTime)+' at '+fmtTime(w.startTime)+'</div></div><button class="btn ghost sm" data-leave="'+esc(w.occKey)+'">Leave</button></div>'; });
+    $('mine').innerHTML = h || '<div class="empty">Nothing booked yet.</div>';
+  }).catch(function(e){ if (e.status===401) { $('mine').innerHTML='<div class="empty"><a class="btn" href="client-portal.html?next='+encodeURIComponent('schedule.html')+'">Sign in to book</a></div>'; } });
+}
+
+function renderSlots(d){
+  if (!d.slots.length) { $('slots').innerHTML = '<div class="empty">No times available in the next few weeks. Check back soon.</div>'; return; }
+  var byDay = {}; d.slots.forEach(function(s){ (byDay[dayKey(s.startTime)] = byDay[dayKey(s.startTime)] || []).push(s); });
+  var h = '';
+  Object.keys(byDay).sort().forEach(function(k){
+    h += '<div class="day"><h3>'+fmtDay(byDay[k][0].startTime)+'</h3><div class="slots">';
+    byDay[k].forEach(function(s){
+      var full = s.kind==='occurrence' && s.spotsLeft<=0;
+      var sub = s.kind==='pt' ? esc(s.trainerName||'Trainer') : (full ? 'Full · join waitlist'+(s.waitlistCount?' ('+s.waitlistCount+' waiting)':'') : s.spotsLeft+' of '+s.capacity+' spots left');
+      h += '<button class="slot'+(full?' full':'')+'" data-slot=\''+esc(JSON.stringify({t:s.startTime,tr:s.trainerEmail,occ:s.occKey,full:full}))+'\'><b>'+fmtTime(s.startTime)+'</b><span>'+sub+'</span></button>';
+    });
+    h += '</div></div>';
+  });
+  $('slots').innerHTML = h;
+}
+
+function pickService(id){
+  svc = cfg.services.filter(function(s){return s.id===id;})[0];
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(t){ t.classList.toggle('on', t.getAttribute('data-id')===id); });
+  if (svc.externalUrl) { $('filters').style.display='none'; $('slots').innerHTML='<div class="card"><b>'+esc(svc.name)+'</b><p class="sub" style="margin:6px 0 12px">This one has its own booking calendar.</p><a class="btn" href="'+esc(svc.externalUrl)+'">Open calendar</a></div>'; return; }
+  $('slots').innerHTML = '<div class="empty">Loading times…</div>';
+  var tr = $('trainerSel').value;
+  fetch('/api/book/slots?service='+encodeURIComponent(id)+(tr?'&trainer='+encodeURIComponent(tr):'')).then(function(r){return r.json();}).then(function(d){
+    $('filters').style.display = svc.kind==='pt' ? 'flex':'none';
+    if (svc.kind==='pt') { var names = {}; d.slots.forEach(function(s){ names[s.trainerEmail]=s.trainerName; }); if (!tr) { $('trainerSel').innerHTML='<option value="">Anyone available</option>'+Object.keys(names).map(function(e){return '<option value="'+esc(e)+'">'+esc(names[e])+'</option>';}).join(''); } }
+    renderSlots(d);
+  });
+}
+
+function openConfirm(slot){
+  pending = slot;
+  $('cTitle').textContent = slot.full ? 'Join the waitlist?' : 'Confirm booking';
+  var line = svc.name+' on '+fmtDay(slot.t)+' at '+fmtTime(slot.t)+'.';
+  var pay = cfg.clientPays==='none' ? '' : ' This uses '+(svc.creditCost||1)+' session credit'+(cfg.clientPays==='credits_or_card'?' (or your card on file if you have none)':'')+'.';
+  var pol = ' Cancel at least '+cfg.lateCancelWindowMinutes+' minutes ahead to avoid it counting as a used session.';
+  $('cBody').textContent = slot.full ? line+" We'll email you the moment a spot opens and hold it for you briefly." : line+pay+pol;
+  $('cGo').textContent = slot.full ? 'Join waitlist' : 'Confirm'; msg($('cMsg'),'');
+  $('mConfirm').classList.add('open');
+}
+
+$('cNo').onclick = function(){ $('mConfirm').classList.remove('open'); };
+$('cGo').onclick = function(){
+  var s = pending; $('cGo').disabled = true;
+  var p = s.full ? api('/api/book/waitlist-join',{occKey:s.occ,serviceId:svc.id,startTime:s.t}) : api('/api/book/create',{serviceId:svc.id,startTime:s.t,trainerEmail:s.tr,occKey:s.occ});
+  p.then(function(d){
+    msg($('cMsg'), s.full ? "You're on the waitlist (position "+d.position+")." : "You're booked!", 'ok');
+    setTimeout(function(){ $('mConfirm').classList.remove('open'); $('cGo').disabled=false; loadMine(); pickService(svc.id); }, 900);
+  }).catch(function(e){
+    $('cGo').disabled = false;
+    if (e.status===401) { location.href='client-portal.html?next='+encodeURIComponent('schedule.html'); return; }
+    msg($('cMsg'), e.message, 'err');
+    if (e.code==='slot_taken'||e.code==='full') setTimeout(function(){ $('mConfirm').classList.remove('open'); pickService(svc.id); }, 1500);
+  });
+};
+
+document.addEventListener('click', function(ev){
+  var t = ev.target.closest('[data-slot]'); if (t) return openConfirm(JSON.parse(t.getAttribute('data-slot')));
+  var c = ev.target.closest('[data-cancel]');
+  if (c) { var late = (+c.getAttribute('data-start')) - Date.now() < cfg.lateCancelWindowMinutes*60000; if (!confirm(late ? 'This is inside the late-cancel window, so it will count as a used session. Cancel anyway?' : 'Cancel this booking?')) return; api('/api/book/cancel',{bookingId:c.getAttribute('data-cancel')}).then(function(d){ alert(d.message); loadMine(); if(svc) pickService(svc.id); }).catch(function(e){ alert(e.message); }); return; }
+  var l = ev.target.closest('[data-leave]'); if (l) api('/api/book/waitlist-leave',{occKey:l.getAttribute('data-leave')}).then(loadMine);
+});
+$('trainerSel').onchange = function(){ pickService(svc.id); };
+
+fetch('/api/book/config').then(function(r){return r.json();}).then(function(c){
+  // Plugin mode: only the sites the owner listed may embed this page (soft check; browsers report the parent site).
+  if (embed && window.top !== window.self && c.embedOrigins && c.embedOrigins.length) {
+    var parent = (location.ancestorOrigins && location.ancestorOrigins[0]) || (document.referrer ? new URL(document.referrer).origin : '');
+    var ok = !parent || parent === location.origin || c.embedOrigins.some(function(o){ return o === parent || o.replace('://','://www.') === parent || parent.replace('://www.','://') === o; });
+    if (!ok) { document.body.innerHTML = '<p style="padding:24px;color:#9AA3B2;font-family:sans-serif">This booking calendar isn\'t enabled for this website. The owner can add it under Embed on my site.</p>'; return; }
+  }
+  cfg = c; tz = c.business.timezone; $('biz').textContent = (c.business.name||'').toUpperCase(); document.title = 'Book a session — '+c.business.name;
+  if (c.business.brandColor) document.documentElement.style.setProperty('--gold', c.business.brandColor);
+  if (!c.selfBookingEnabled) { $('slots').innerHTML='<div class="empty">Online booking is turned off right now. Please contact us.</div>'; return; }
+  $('policy').textContent = 'Pick what you would like to do, then choose a time. Free cancellation up to '+c.lateCancelWindowMinutes+' minutes before'+(c.lateCancelUsesCredit?'; later than that it counts as a used session.':'.');
+  $('tabs').innerHTML = c.services.map(function(s){ return '<button class="tab" data-id="'+esc(s.id)+'">'+esc(s.name)+'</button>'; }).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(t){ t.onclick=function(){ $('trainerSel').value=''; pickService(t.getAttribute('data-id')); }; });
+  if (c.services.length) pickService(c.services[0].id);
+  // Referral link: remember the code, then apply it automatically once the visitor is signed in.
+  try { var rf = new URLSearchParams(location.search).get('ref'); if (rf) localStorage.setItem('apollo_ref', rf); } catch (e) {}
+  loadMine().then(function(){
+    try { var saved = localStorage.getItem('apollo_ref'); if (saved && mine) { api('/api/clients/account',{action:'claim_referral',code:saved}).catch(function(){}).then(function(){ localStorage.removeItem('apollo_ref'); }); } } catch (e) {}
+    var claim = new URLSearchParams(location.search).get('claim');
+    if (claim) api('/api/book/claim',{token:claim}).then(function(d){ $('claimBox').innerHTML='<div class="card" style="border-color:var(--green)"><b>You got the spot!</b> Your booking is confirmed.</div>'; loadMine(); }).catch(function(e){ $('claimBox').innerHTML='<div class="card" style="border-color:var(--red)">'+esc(e.message)+'</div>'; });
+  });
+});
+})();
+</script>
+</body>
+</html>

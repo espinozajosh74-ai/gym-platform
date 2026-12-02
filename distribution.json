@@ -1,0 +1,10 @@
+{
+  "licenseRequired": true,
+  "licenseServer": "https://gym-license.netlify.app",
+  "version": "4.1.0",
+  "poweredBy": {
+    "text": "",
+    "url": ""
+  },
+  "fresh": true
+}

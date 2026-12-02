@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Log In — Apollo Gym</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Log in to your Apollo Gym account.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.choose-btn{display:flex; width:100%; justify-content:space-between; align-items:center; padding:14px 18px; margin-top:10px; border-radius:12px; border:1px solid var(--border); background:transparent; color:var(--text); font:inherit; font-weight:700; cursor:pointer;}
+.choose-btn:hover{border-color:var(--gold);}
+.choose-btn span{color:var(--text-muted); font-weight:500; font-size:13px;}
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<header class="site-header">
+<div class="container">
+<nav class="site-nav">
+<a class="logo" href="index.html">APOLLO</a>
+<div class="nav-links">
+
+
+
+
+
+</div>
+<div class="nav-cta">
+<a class="btn btn-outline btn-sm" href="login.html">Log In</a>
+<a class="btn btn-primary btn-sm" href="book-now.html">Book Now</a>
+</div>
+<button class="nav-toggle" onclick="document.getElementById('mmenu').classList.toggle('open')">&#9776;</button>
+</nav>
+<div class="mobile-menu" id="mmenu">
+
+
+
+
+
+
+
+<a href="contact.html">Contact</a>
+<a href="login.html">Log In</a>
+</div>
+</div>
+</header>
+
+<section class="hero compact">
+<div class="container-narrow" style="text-align:center;">
+<div class="eyebrow">Log In</div>
+<h1>Welcome back.</h1>
+<p class="sub" style="margin:16px auto 0;">One login for clients, trainers and staff. We'll take you to the right place.</p>
+</div>
+</section>
+<section class="section" style="padding-top:0;">
+<div class="container-narrow">
+<form class="card" id="loginForm" style="max-width:420px; margin:0 auto;">
+<div class="field"><label>Email</label><input type="email" id="email" required placeholder="you@example.com" autocomplete="username"></div>
+<div class="field"><label>Password</label><input type="password" id="password" required placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" autocomplete="current-password"></div>
+<p id="loginError" style="color:#D9534F; font-size:13px; margin:-6px 0 14px; display:none;"></p>
+<button class="btn btn-primary btn-block" type="submit" id="loginBtn">Log In</button>
+<p style="text-align:center; color:var(--text-muted); font-size:13px; margin-top:16px;"><a href="forgot-password.html" style="color:var(--gold); font-weight:700;">Forgot your password?</a></p>
+<p style="text-align:center; color:var(--text-muted); font-size:13px; margin-top:8px;">New here? </p>
+</form>
+
+<div class="card" id="chooser" style="max-width:420px; margin:0 auto; display:none;">
+<h3 style="margin-bottom:6px;">Where to?</h3>
+<p style="color:var(--text-muted); font-size:13.5px;">This email has more than one account. Choose where to go.</p>
+<div id="chooserBtns"></div>
+</div>
+
+<script>
+var ROLES = {
+  trainer: { label: 'Trainer Portal', desc: 'Book sessions and billing', login: '/api/trainers/login', logout: '/api/trainers/logout', dest: 'trainer-dashboard.html' },
+  client:  { label: 'Client Portal',  desc: 'Membership and sessions',   login: '/api/clients/login',  logout: '/api/clients/logout',  dest: 'client-dashboard.html' },
+  admin:   { label: 'Admin',          desc: 'Staff dashboard',           login: '/api/admin/login',    logout: '/api/admin/logout',    dest: 'admin-dashboard.html' }
+};
+var ORDER = ['trainer', 'client', 'admin'];
+
+function tryLogin(role, email, password) {
+  return fetch(ROLES[role].login, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: email, password: password })
+  }).then(function (res) { return res.ok ? role : null; }).catch(function () { return null; });
+}
+
+document.getElementById('loginForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var btn = document.getElementById('loginBtn');
+  var errEl = document.getElementById('loginError');
+  errEl.style.display = 'none';
+  btn.textContent = 'Logging in…';
+  btn.disabled = true;
+
+  var email = document.getElementById('email').value;
+  var password = document.getElementById('password').value;
+
+  var results = await Promise.all(ORDER.map(function (r) { return tryLogin(r, email, password); }));
+  var matches = results.filter(Boolean);
+
+  if (matches.length === 0) {
+    errEl.textContent = 'Incorrect email or password.';
+    errEl.style.display = 'block';
+    btn.textContent = 'Log In';
+    btn.disabled = false;
+    return;
+  }
+
+  if (matches.length === 1) {
+    var nx = new URLSearchParams(location.search).get('next');
+    window.location.href = (matches[0] === 'client' && nx && /^[a-z0-9_-]+\.html$/i.test(nx)) ? nx : ROLES[matches[0]].dest;
+    return;
+  }
+
+  // More than one account for this email and password: let the person pick.
+  document.getElementById('loginForm').style.display = 'none';
+  var box = document.getElementById('chooserBtns');
+  box.innerHTML = '';
+  matches.forEach(function (role) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'choose-btn';
+    b.innerHTML = '<b>' + ROLES[role].label + '</b><span>' + ROLES[role].desc + '</span>';
+    b.addEventListener('click', async function () {
+      // Sign out of the accounts that were not chosen so only one session stays active.
+      await Promise.all(matches.filter(function (r) { return r !== role; }).map(function (r) {
+        return fetch(ROLES[r].logout, { method: 'POST' }).catch(function () {});
+      }));
+      window.location.href = ROLES[role].dest;
+    });
+    box.appendChild(b);
+  });
+  document.getElementById('chooser').style.display = 'block';
+});
+</script>
+</div>
+</section>
+
+<footer class="site-footer">
+<div class="container">
+<div class="footer-grid">
+<div>
+<div class="logo" style="margin-bottom:14px;">APOLLO</div>
+<p style="color:var(--text-muted); font-size:14px; max-width:260px; line-height:1.6;">Boutique personal training and recovery, built around results.</p>
+</div>
+
+<div>
+<h4>Company</h4>
+
+
+
+<a href="contact.html">Contact</a>
+
+</div>
+<div>
+<h4>Account</h4>
+<a href="login.html">Log In</a>
+<a href="privacy.html">Privacy</a>
+<a href="terms.html">Terms</a>
+</div>
+</div>
+<div class="footer-bottom">
+<span>&copy; 2026 Apollo Gym. All rights reserved.</span>
+<span>gym.invalid</span>
+</div>
+</div>
+</footer>
+
+</body>
+</html>

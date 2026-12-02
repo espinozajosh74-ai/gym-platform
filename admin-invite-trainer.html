@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin — Invite a Trainer (Internal Tool)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0E14; --surface:#171B24; --surface-2:#1E2330; --border:#2A3040;
+    --text:#F5F6F8; --text-muted:#9AA3B2; --gold:#C6A15B; --navy:#1A2B4C;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif; min-height:100vh; display:flex; align-items:flex-start; justify-content:center; padding:60px 20px;}
+  a{color:var(--gold);}
+  .wrap{max-width:520px; width:100%;}
+  .topnav{display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--text-muted); margin-bottom:24px;}
+    .topnav a{color:var(--gold); font-weight:700;}
+  h1{font-size:22px; font-weight:800; margin-bottom:8px;}
+  .sub{color:var(--text-muted); font-size:14px; margin-bottom:28px;}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px;}
+  .field{margin-bottom:16px;}
+  label{display:block; font-size:13px; font-weight:600; color:var(--text-muted); margin-bottom:6px;}
+  input{width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:14px; font-family:inherit;}
+  .btn{display:inline-flex; align-items:center; justify-content:center; padding:13px 24px; border-radius:999px; font-weight:700; font-size:13.5px; cursor:pointer; border:1px solid transparent; background:var(--gold); color:#181103; width:100%;}
+  #result{margin-top:20px; padding:16px 18px; background:var(--surface-2); border-radius:10px; font-size:13.5px; display:none; word-break:break-all;}
+  #result.error{color:#F0A0A0;}
+  #result a{color:var(--gold); font-weight:700;}
+  .copy-note{font-size:12px; color:var(--text-muted); margin-top:8px;}
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="wrap">
+  <div class="topnav"><a href="admin-dashboard.html">← Dashboard</a><span id="whoEmail"></span><a href="#" id="logoutLink">Log Out</a></div> 
+      <p class="sub">Creates the trainer's account record and generates a one-time setup link. Send that link to the trainer directly (text or email) — it expires in 7 days.</p>
+    <form id="inviteForm">
+      <div class="field"><label>Trainer Name</label><input type="text" id="name" required placeholder="e.g. Marcus Reyes"></div>
+      <div class="field"><label>Trainer Email</label><input type="email" id="email" required placeholder="trainer@example.com"></div>
+      <button class="btn" type="submit" id="submitBtn">Generate Invite Link</button>
+    </form>
+    <div id="result"></div>
+  </div>
+</div>
+<script>
+  document.getElementById('inviteForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    var btn = document.getElementById('submitBtn');
+    var result = document.getElementById('result');
+    result.style.display = 'none';
+    result.className = '';
+    btn.textContent = 'Generating…';
+    btn.disabled = true;
+    try {
+      var res = await fetch('/api/trainers/invite', {
+        method: 'POST',
+        headers: {'content-type':'application/json'},
+        body: JSON.stringify({
+          name: document.getElementById('name').value,
+          email: document.getElementById('email').value
+        })
+      });
+      var data = await res.json();
+      if (!res.ok) {
+        result.textContent = data.error || 'Something went wrong.';
+        result.className = 'error';
+        result.style.display = 'block';
+      } else {
+        result.innerHTML = '<strong>Invite link (expires in ' + data.expiresInDays + ' days):</strong><br><a href="' + data.inviteLink + '">' + data.inviteLink + '</a><div class="copy-note">Copy and send this link to the trainer.</div>';
+        result.style.display = 'block';
+      }
+    } catch (err) {
+      result.textContent = 'Something went wrong. Please try again.';
+      result.className = 'error';
+      result.style.display = 'block';
+    }
+    btn.textContent = 'Generate Invite Link';
+    btn.disabled = false;
+  });
+
+    (async function(){
+        try {
+            var res = await fetch('/api/admin/me');
+            if (!res.ok) { window.location.href = 'admin-login.html'; return; }
+            var data = await res.json();
+            document.getElementById('whoEmail').textContent = data.email || '';
+        } catch (e) {
+      window.location.href = 'admin-login.html';
+        }
+    })();
+
+    document.getElementById('logoutLink').addEventListener('click', async function(e){
+    e.preventDefault();
+    await fetch('/api/admin/logout', { method: 'POST' });
+    window.location.href = 'admin-login.html';
+    });
+</script>
+<script src="admin-nav.js"></script>
+</body>
+</html>

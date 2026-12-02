@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin — Trainers — Apollo Gym</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0E14; --surface:#171B24; --surface-2:#1E2330; --border:#2A3040;
+    --text:#F5F6F8; --text-muted:#9AA3B2; --gold:#C6A15B; --navy:#1A2B4C;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif;}
+  a{color:inherit; text-decoration:none;}
+  .topbar{display:flex; justify-content:space-between; align-items:center; padding:24px 44px; border-bottom:1px solid var(--border);}
+  .logo{font-weight:800; letter-spacing:3px; font-size:15px;}
+  .who{display:flex; align-items:center; gap:16px; font-size:13.5px; color:var(--text-muted);}
+  .who a{color:var(--gold); font-weight:700;}
+  .main{padding:44px; max-width:980px;}
+  .backlink{color:var(--gold); font-weight:700; font-size:13px; display:inline-block; margin-bottom:16px;}
+  h1{font-size:26px; font-weight:800; margin-bottom:8px;}
+  .sub{color:var(--text-muted); font-size:14px; margin-bottom:32px;}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:8px 24px;}
+  table{width:100%; border-collapse:collapse;}
+  th{text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); font-weight:700; padding:16px 0 12px; border-bottom:1px solid var(--border);}
+  td{padding:16px 0; font-size:14px; border-bottom:1px solid var(--border);}
+  tr:last-child td{border-bottom:none;}
+  .pill{display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:11.5px; font-weight:700;}
+  .pill.active{background:rgba(46,125,91,.18); color:#5FCF9C;}
+  .pill.invited{background:rgba(198,161,91,.18); color:var(--gold);}
+  .empty{color:var(--text-muted); font-size:14px; padding:24px 0;}
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="topbar">
+  <div class="logo">APOLLO ADMIN</div>
+  <div class="who"><span id="whoEmail">Loading…</span><a href="#" id="logoutLink">Log Out</a></div>
+</div>
+<div class="main">
+  <a class="backlink" href="admin-dashboard.html">&larr; Dashboard</a>
+  <h1>Trainers</h1>
+  <p class="sub">All trainer accounts, invited or active.</p>
+  <div class="card">
+    <table>
+      <thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Voucher Balance</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+<script>
+  (async function(){
+    try {
+      var meRes = await fetch('/api/admin/me');
+      if (!meRes.ok) { window.location.href = 'admin-login.html'; return; }
+      var me = await meRes.json();
+      document.getElementById('whoEmail').textContent = me.email || '';
+
+      var res = await fetch('/api/admin/trainers');
+      var data = await res.json();
+      var rows = document.getElementById('rows');
+      if (!res.ok || !data.trainers || !data.trainers.length) {
+        rows.innerHTML = '<tr><td colspan="4" class="empty">No trainers yet. <a href="admin-invite-trainer.html" style="color:var(--gold); font-weight:700;">Invite one &rarr;</a></td></tr>';
+        return;
+      }
+      rows.innerHTML = data.trainers.map(function(t){
+        var pillClass = t.status === 'active' ? 'active' : 'invited';
+        var pillLabel = t.status === 'active' ? 'Active' : 'Invited';
+        return '<tr><td>' + t.name + '</td><td>' + t.email + '</td><td><span class="pill ' + pillClass + '">' + pillLabel + '</span></td><td>' + t.voucherBalance + '</td></tr>';
+      }).join('');
+    } catch (e) {
+      window.location.href = 'admin-login.html';
+    }
+  })();
+
+  document.getElementById('logoutLink').addEventListener('click', async function(e){
+    e.preventDefault();
+    await fetch('/api/admin/logout', { method: 'POST' });
+    window.location.href = 'admin-login.html';
+  });
+</script>
+<script src="admin-nav.js"></script>
+</body>
+</html>

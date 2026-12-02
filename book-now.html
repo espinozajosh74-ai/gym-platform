@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Book Now — Apollo Gym</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Request a booking at Apollo Gym.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<header class="site-header">
+<div class="container">
+<nav class="site-nav">
+<a class="logo" href="index.html">APOLLO</a>
+<div class="nav-links">
+
+
+
+
+
+</div>
+<div class="nav-cta">
+<a class="btn btn-outline btn-sm" href="client-portal.html">Log In</a>
+<a class="btn btn-primary btn-sm" href="book-now.html">Book Now</a>
+</div>
+<button class="nav-toggle" onclick="document.getElementById('mmenu').classList.toggle('open')">&#9776;</button>
+</nav>
+<div class="mobile-menu" id="mmenu">
+
+
+
+
+
+
+
+<a href="contact.html">Contact</a>
+<a href="trainer-portal.html">Trainer Portal</a>
+<a href="client-portal.html">Client Portal</a><a href="admin-login.html">Admin</a>
+</div>
+</div>
+</header>
+
+<section class="hero compact">
+<div class="container">
+<div class="eyebrow">Book Now</div>
+<h1>Let's get you on the schedule.</h1>
+<p class="sub">Tell us what you're looking for and we'll get you booked. Online self-scheduling is coming soon — for now, submit a request and we'll confirm a time within one business day.</p>
+</div>
+</section>
+
+<section class="section" style="padding-top:0;">
+<div class="container-narrow">
+<form class="card" id="book-form">
+<div class="grid-2">
+<div class="field"><label>First name</label><input type="text" id="bf-first" placeholder="Jordan"></div>
+<div class="field"><label>Last name</label><input type="text" id="bf-last" placeholder="Lee"></div>
+</div>
+<div class="grid-2">
+<div class="field"><label>Email</label><input type="email" id="bf-email" placeholder="you@example.com"></div>
+<div class="field"><label>Phone</label><input type="tel" id="bf-phone" placeholder="(555) 555-5555"></div>
+</div>
+<div class="field">
+<label>What are you interested in?</label>
+<select id="bf-interest">
+<option>Personal Training</option>
+<option>Small Group Training</option>
+<option>Contrast Therapy</option>
+<option>Personal Training Membership</option>
+<option>Not sure yet</option>
+</select>
+</div>
+<div class="field"><label>Preferred day/time</label><input type="text" id="bf-time" placeholder="e.g. Weekday mornings"></div><div style="position:absolute;left:-9999px;top:-9999px;" aria-hidden="true"><label>Leave this field blank</label><input type="text" id="bf-website" name="website" tabindex="-1" autocomplete="off"></div>
+<p id="bf-status" style="font-size:13.5px; color:var(--text-muted); display:none; margin-bottom:12px;"></p>
+<button class="btn btn-primary btn-block" type="submit" id="bf-submit">Request Booking</button>
+</form>
+</div>
+</section>
+
+<footer class="site-footer">
+<div class="container">
+<div class="footer-grid">
+<div>
+<div class="logo" style="margin-bottom:14px;">APOLLO</div>
+<p style="color:var(--text-muted); font-size:14px; max-width:260px; line-height:1.6;">Boutique personal training and recovery, built around results.</p>
+</div>
+
+<div>
+<h4>Company</h4>
+
+
+
+<a href="contact.html">Contact</a>
+
+</div>
+<div>
+<h4>Account</h4>
+<a href="trainer-portal.html">Trainer Portal</a>
+<a href="client-portal.html">Client Portal</a><a href="admin-login.html">Admin</a>
+<a href="privacy.html">Privacy</a>
+<a href="terms.html">Terms</a>
+</div>
+</div>
+<div class="footer-bottom">
+<span>&copy; 2026 Apollo Gym. All rights reserved.</span>
+<span>gym.invalid</span>
+</div>
+</div>
+</footer>
+
+<script>
+document.getElementById("book-form").addEventListener("submit", function(e){
+  e.preventDefault();
+  var btn = document.getElementById("bf-submit");
+  var status = document.getElementById("bf-status");
+  var firstName = document.getElementById("bf-first").value.trim();
+  var lastName = document.getElementById("bf-last").value.trim();
+  var email = document.getElementById("bf-email").value.trim();
+  var phone = document.getElementById("bf-phone").value.trim();
+  var interest = document.getElementById("bf-interest").value;
+  var preferredTime = document.getElementById("bf-time").value.trim();      var website = document.getElementById("bf-website").value.trim();
+  if(!firstName || !lastName || !email){
+    status.textContent = "Please fill in your first name, last name, and email.";
+    status.style.display = "block";
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = "Sending...";
+  fetch("/api/book-request", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({firstName: firstName, lastName: lastName, email: email, phone: phone, interest: interest, preferredTime: preferredTime, website: website})
+  }).then(function(r){ return r.json(); }).then(function(data){
+    if(data && data.ok){
+      status.textContent = "Thanks \u2014 we got your request and will confirm a time within one business day.";
+      status.style.display = "block";
+      document.getElementById("book-form").reset();
+      btn.textContent = "Request Sent";
+    } else {
+      status.textContent = (data && data.error) || "Something went wrong. Please try again.";
+      status.style.display = "block";
+      btn.disabled = false;
+      btn.textContent = "Request Booking";
+    }
+  }).catch(function(){
+    status.textContent = "Something went wrong. Please try again.";
+    status.style.display = "block";
+    btn.disabled = false;
+    btn.textContent = "Request Booking";
+  });
+});
+</script>
+
+<script src="antispam.js" defer></script>
+<script src="tracking.js" defer></script>
+</body>
+</html>

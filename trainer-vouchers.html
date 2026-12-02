@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Apollo Gym — Trainer Portal · Vouchers</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0E14; --surface:#171B24; --surface-2:#1E2330; --border:#2A3040;
+  --text:#F5F6F8; --text-muted:#9AA3B2; --gold:#C6A15B; --navy:#1A2B4C;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif;}
+a{color:inherit; text-decoration:none;}
+.app{display:grid; grid-template-columns:240px 1fr; min-height:100vh;}
+@media (max-width:820px){ .app{grid-template-columns:1fr;} .sidebar{display:none;} }
+
+.sidebar{background:var(--surface); border-right:1px solid var(--border); padding:28px 20px; display:flex; flex-direction:column;}
+.sidebar .logo{font-weight:800; letter-spacing:3px; font-size:15px; margin-bottom:40px; padding:0 8px;}
+.sidebar nav a{display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:10px; color:var(--text-muted); font-size:14px; font-weight:600; margin-bottom:4px;}
+.sidebar nav a.active{background:var(--surface-2); color:var(--text);}
+.sidebar .bottom{margin-top:auto; font-size:13px; color:var(--text-muted); padding:0 8px;}
+
+.main{padding:36px 44px;}
+.topbar{margin-bottom:8px;}
+.topbar h1{font-size:24px; font-weight:800;}
+.lock-note{display:flex; align-items:center; gap:8px; color:var(--text-muted); font-size:13px; margin-bottom:18px;}
+.lock-note .badge{background:rgba(198,161,91,.15); color:var(--gold); font-weight:700; padding:4px 10px; border-radius:999px; font-size:11.5px;}
+.banner{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px; font-size:13.5px; color:var(--text-muted); margin-bottom:26px; display:none;}
+.banner a{color:var(--gold); font-weight:700;}
+.banner.show{display:block;}
+
+.plans{display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin-bottom:26px;}
+@media (max-width:1100px){ .plans{grid-template-columns:1fr 1fr;} }
+@media (max-width:560px){ .plans{grid-template-columns:1fr;} }
+
+.plan{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px; display:flex; flex-direction:column; position:relative;}
+.plan.featured{border-color:var(--gold); background:linear-gradient(180deg, rgba(198,161,91,.08), var(--surface) 40%);}
+.badge-pop{position:absolute; top:-12px; left:22px; background:var(--gold); color:#181103; font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px;}
+.plan h3{font-size:15px; font-weight:700; margin-bottom:4px;}
+.plan .per{color:var(--text-muted); font-size:12.5px; margin-bottom:14px;}
+.plan .price{font-size:28px; font-weight:800;}
+.plan .price span{font-size:13px; font-weight:500; color:var(--text-muted);}
+.plan .total{color:var(--text-muted); font-size:12.5px; margin-bottom:16px;}
+.btn{display:inline-flex; align-items:center; justify-content:center; padding:12px 20px; border-radius:999px; font-weight:700; font-size:13px; cursor:pointer; border:1px solid transparent; width:100%;}
+.btn-primary{background:var(--gold); color:#181103;}
+.btn-primary:disabled{opacity:.6; cursor:default;}
+.btn-outline{background:transparent; color:var(--text); border-color:var(--border);}
+.pay-note{font-size:11px; color:var(--text-muted); margin-top:10px;}
+.pay-note b{color:var(--text);}
+.plan-error{font-size:11.5px; color:#F0A0A0; margin-top:8px; display:none;}
+
+.auto-card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:26px; margin-bottom:26px;}
+.auto-card h3{font-size:15px; font-weight:700; margin-bottom:6px;}
+.auto-card p{color:var(--text-muted); font-size:13.5px; margin-bottom:16px; max-width:640px;}
+.auto-select{width:100%; max-width:440px; padding:12px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:14px; font-family:inherit;}
+.auto-status{font-size:12.5px; color:var(--text-muted); margin-top:10px; min-height:16px;}
+.auto-status.ok{color:#5FCF9C;}
+.auto-status.err{color:#F0A0A0;}
+.auto-pm-warning{font-size:12.5px; color:#F0A0A0; margin-top:10px; display:none;}
+.auto-pm-warning.show{display:block;}
+.auto-pm-warning a{color:var(--gold); font-weight:700;}
+
+.unlimited-band{background:var(--navy); border-radius:18px; padding:36px 40px; display:flex; justify-content:space-between; align-items:center; gap:30px; flex-wrap:wrap; margin-bottom:10px;}
+.unlimited-band h3{font-size:21px; font-weight:800;}
+.unlimited-band p{color:#B9C2D6; margin-top:8px; max-width:420px; font-size:13.5px;}
+.unlimited-price{text-align:right;}
+.unlimited-price .num{font-size:32px; font-weight:800;}
+.unlimited-price .num span{font-size:13px; color:#B9C2D6; font-weight:500;}
+.unlimited-error{font-size:11.5px; color:#F0A0A0; margin-top:8px; display:none; text-align:right;}
+.pm-line{display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13.5px; color:var(--text-muted); margin-bottom:18px;}
+.pm-line b{color:var(--text);}
+.pm-line a{color:var(--gold); font-weight:700;}
+.modal-bg{position:fixed; inset:0; background:rgba(5,7,11,.75); display:none; align-items:center; justify-content:center; z-index:50; padding:20px;}
+.modal-bg.show{display:flex;}
+.modal{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px; max-width:420px; width:100%;}
+.modal h3{font-size:18px; font-weight:800; margin-bottom:6px;}
+.modal .rows{margin:16px 0; border-top:1px solid var(--border);}
+.modal .row{display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); font-size:14px;}
+.modal .row span:first-child{color:var(--text-muted);}
+.modal .fine{font-size:12px; color:var(--text-muted); margin-bottom:16px; line-height:1.5;}
+.modal .actions{display:flex; gap:10px;}
+.modal .actions .btn{width:auto; flex:1;}
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="app">
+<div class="sidebar">
+<div class="logo">APOLLO</div>
+<nav>
+<a href="trainer-dashboard.html">🏠 Dashboard</a>
+<a href="trainer-schedule.html">📅 Schedule</a>
+<a class="active" href="#">🎟 Vouchers</a>
+<a href="billing-setup.html?role=trainer">💳 Billing</a>
+<a href="#">👤 Profile</a>
+</nav>
+<div class="bottom"><a href="index.html" style="color:var(--text-muted);">&larr; Back to site</a><br><br>Apollo Gym<br>Trainer Portal</div>
+</div>
+
+<div class="main">
+<div class="topbar"><h1>Vouchers & Plans</h1></div>
+<div class="lock-note"><span class="badge">🔒 Trainer-only</span> This page and its pricing are never shown on the public website — visible only after trainer login.</div>
+<div class="banner" id="noPmBanner">You'll need a payment method on file before buying a package. <a href="billing-setup.html?role=trainer">Add one now &rarr;</a></div>
+
+<div class="pm-line" id="pmLine" style="display:none;"></div>
+<div class="plans">
+<div class="plan">
+<h3>6-Session Package</h3>
+<div class="per">Entry-level, no commitment</div>
+<div class="price">$28<span>/session</span></div>
+<div class="total">$168 total</div>
+<button class="btn btn-outline buy-btn" type="button" data-package="6">Buy Package</button>
+<div class="plan-error"></div>
+<div class="pay-note"><b>ACH:</b> $168 &nbsp;•&nbsp; <b>Card:</b> $170.52 (+1.5% &mdash; we cover the rest)</div>
+</div>
+<div class="plan featured">
+<span class="badge-pop">Popular</span>
+<h3>12-Session Package</h3>
+<div class="per">Save $12 vs. $30/session pay-as-you-go rate</div>
+<div class="price">$27<span>/session</span></div>
+<div class="total">$324 total</div>
+<button class="btn btn-primary buy-btn" type="button" data-package="12">Buy Package</button>
+<div class="plan-error"></div>
+<div class="pay-note"><b>ACH:</b> $324 &nbsp;•&nbsp; <b>Card:</b> $328.86 (+1.5% &mdash; we cover the rest)</div>
+</div>
+<div class="plan">
+<span class="badge-pop">Best Value</span>
+<h3>24-Session Package</h3>
+<div class="per">Save $48 vs. pay-as-you-go</div>
+<div class="price">$26<span>/session</span></div>
+<div class="total">$624 total</div>
+<button class="btn btn-outline buy-btn" type="button" data-package="24">Buy Package</button>
+<div class="plan-error"></div>
+<div class="pay-note"><b>ACH:</b> $624 &nbsp;•&nbsp; <b>Card:</b> $633.36 (+1.5% &mdash; we cover the rest)</div>
+</div>
+<div class="plan">
+<h3>Pay-As-You-Go</h3>
+<div class="per">Applies once balance is empty</div>
+<div class="price">$30<span>/session</span></div>
+<div class="total">Billed automatically per session</div>
+
+<div class="pay-note"><b>ACH:</b> $30.00 &nbsp;•&nbsp; <b>Card:</b> $30.45 (+1.5% — we cover the rest)</div>
+</div>
+</div>
+
+<h3 style="margin:28px 0 14px; font-size:15px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">Duet Training</h3><div class="plans" style="grid-template-columns:repeat(2,1fr); margin-bottom:26px;"><div class="plan"><h3>Single Session</h3><div class="per">Train two clients together, one session</div><div class="price">$41<span>/session</span></div><div class="total">Billed per session</div><button class="btn btn-outline buy-btn" type="button" data-package="1" data-type="duet">Buy Session</button><div class="plan-error"></div><div class="pay-note"><b>ACH:</b> $41.00 &nbsp;&bull;&nbsp; <b>Card:</b> $41.62 (+1.5% &mdash; we cover the rest)</div></div><div class="plan featured"><span class="badge-pop">Best Value</span><h3>4-Pack</h3><div class="per">Save $3/session vs. single</div><div class="price">$38<span>/session</span></div><div class="total">$152 total</div><button class="btn btn-primary buy-btn" type="button" data-package="4" data-type="duet">Buy Package</button><div class="plan-error"></div><div class="pay-note"><b>ACH:</b> $152 &nbsp;&bull;&nbsp; <b>Card:</b> $154.28 (+1.5% &mdash; we cover the rest)</div></div></div><h3 style="margin:28px 0 14px; font-size:15px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">30-Minute Sessions</h3><p id="shortBalLine" style="color:var(--text-muted); font-size:13.5px; margin:-6px 0 14px;">Book a session for 30 minutes and it's billed at the 30-minute rate, not a full voucher.</p><div class="plans" style="grid-template-columns:repeat(2,1fr); margin-bottom:26px;"><div class="plan"><h3>Single 30-Min Session</h3><div class="per">One-time charge, billed when the session ends</div><div class="price">$20<span>/session</span></div><div class="total">Billed automatically per session</div><a class="btn btn-outline" href="trainer-schedule.html">Book a Session</a><div class="pay-note"><b>ACH:</b> $20.00 &nbsp;&bull;&nbsp; <b>Card:</b> $20.30 (+1.5% &mdash; we cover the rest)</div></div><div class="plan featured"><span class="badge-pop">Best Value</span><h3>4-Pack</h3><div class="per">Save $2/session vs. single</div><div class="price">$18<span>/session</span></div><div class="total">$72 total</div><button class="btn btn-primary buy-btn" type="button" data-package="4" data-type="short">Buy Package</button><div class="plan-error"></div><div class="pay-note"><b>ACH:</b> $72 &nbsp;&bull;&nbsp; <b>Card:</b> $73.08 (+1.5% &mdash; we cover the rest)</div></div></div><div class="auto-card">
+<h3>Auto-Repurchase When You Hit 0</h3>
+<p>By default, once your voucher balance empties, sessions fall back to the $30/session pay-as-you-go rate. Turn this on to automatically buy a new package instead — at the better per-session price above — the moment your balance hits 0. Change or turn this off anytime; it applies starting with your very next empty-balance session.</p>
+<select class="auto-select" id="autoRepurchaseSelect">
+<option value="">Off — use pay-as-you-go ($30/session)</option>
+<option value="6">6-Session Package — $168 total ($28/session)</option>
+<option value="12">12-Session Package — $324 total ($27/session)</option>
+<option value="24">24-Session Package — $624 total ($26/session)</option>
+</select>
+<p class="auto-status" id="autoRepurchaseStatus"></p>
+<p class="auto-pm-warning" id="autoRepurchasePmWarning">You'll need a payment method on file for auto-repurchase to actually charge. <a href="billing-setup.html?role=trainer">Add one now &rarr;</a></p>
+</div>
+
+<div class="unlimited-band">
+<div>
+<h3>Unlimited Trainer Membership</h3>
+<p>Unlimited sessions, no per-session deductions. Auto-renews monthly, auto-suspends on failed payment.</p>
+<p id="foundingNote" style="display:none; color:var(--gold); font-weight:700;"></p>
+<p id="savingsNote" style="display:none; color:#FFFFFF; font-weight:600;"></p>
+</div>
+<div class="unlimited-price">
+<div class="num">$1,100<span>/mo</span></div>
+<button class="btn btn-primary" id="unlimitedBtn" type="button" style="margin-top:12px;">Go Unlimited</button>
+<div class="unlimited-error" id="unlimitedError"></div>
+<div class="pay-note" style="color:#B9C2D6;"><b style="color:white;">ACH:</b> $1,100 &nbsp;•&nbsp; <b style="color:white;">Card:</b> $1,116.50 (+1.5% &mdash; we cover the rest)</div>
+</div>
+</div>
+</div>
+</div>
+<div class="modal-bg" id="confirmModal"><div class="modal">
+<h3>Confirm purchase</h3>
+<p class="fine" style="margin-bottom:0;">Review before you pay. Nothing is charged until you confirm.</p>
+<div class="rows">
+<div class="row"><span>Package</span><b id="cmPackage"></b></div>
+<div class="row"><span>Price</span><b id="cmPrice"></b></div>
+<div class="row"><span>Pay with</span><b id="cmMethod"></b></div>
+</div>
+<p class="fine">Any store credit on your account is applied automatically and reduces the amount charged. Sessions are added to your balance right away.</p>
+<div class="actions"><button class="btn btn-outline" id="cmCancel" type="button">Cancel</button><button class="btn btn-primary" id="cmConfirm" type="button">Confirm &amp; Pay</button></div>
+<p class="fine" style="margin:12px 0 0;"><a href="billing-setup.html?role=trainer" style="color:var(--gold); font-weight:700;">Change payment method</a></p>
+</div></div>
+<script>
+var hasPaymentMethod = false;
+var pmData = null;
+function pmLabel() {
+if (!pmData || !pmData.hasPaymentMethod) return 'No payment method';
+if (pmData.type === 'us_bank_account') return 'Bank account' + (pmData.last4 ? ' \u2022\u2022\u2022\u2022 ' + pmData.last4 : '');
+var b = pmData.brand ? pmData.brand.charAt(0).toUpperCase() + pmData.brand.slice(1) : 'Card';
+return b + (pmData.last4 ? ' \u2022\u2022\u2022\u2022 ' + pmData.last4 : '');
+}
+function renderPm() {
+var el = document.getElementById('pmLine');
+if (!pmData || !pmData.hasPaymentMethod) return;
+el.innerHTML = 'Paying with <b>' + pmLabel() + '</b> <a href="billing-setup.html?role=trainer">Change payment method &rarr;</a>';
+el.style.display = 'flex';
+}
+
+(async function(){
+  try {
+    var res = await fetch('/api/billing/payment-method?as=trainer');
+    var data = await res.json();
+    hasPaymentMethod = !!(res.ok && data.hasPaymentMethod);
+pmData = data; renderPm();
+    if (!hasPaymentMethod) {
+      document.getElementById('noPmBanner').classList.add('show');
+      document.getElementById('autoRepurchasePmWarning').classList.add('show');
+    }
+  } catch (e) {}
+})();
+
+function buyVoucher(pkg, btn, type) {
+  if (!hasPaymentMethod) { window.location.href = 'billing-setup.html?role=trainer'; return; }
+  var errEl = btn.parentElement.querySelector('.plan-error');
+  errEl.style.display = 'none';
+  var original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Processing…';
+  fetch('/api/billing/buy-voucher?as=trainer', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(type ? { package: pkg, type: type } : { package: pkg })
+  }).then(function(res){ return res.json().then(function(data){ return { ok: res.ok, data: data }; }); })
+  .then(function(result){
+    if (!result.ok) {
+      errEl.textContent = result.data.error || 'Payment failed.';
+      errEl.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = original;
+      return;
+    }
+    window.location.href = 'trainer-dashboard.html';
+  })
+  .catch(function(){
+    errEl.textContent = 'Something went wrong. Please try again.';
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = original;
+  });
+}
+
+var pendingBuy = null;
+function priceFor(btn) {
+var html = btn.closest('.plan').querySelector('.pay-note').innerHTML;
+var isBank = pmData && pmData.type === 'us_bank_account';
+var m = isBank ? html.match(/ACH:<\/b>\s*\$([\d,.]+)/) : html.match(/Card:<\/b>\s*\$([\d,.]+)/);
+return m ? '$' + m[1] : '';
+}
+document.querySelectorAll('.buy-btn').forEach(function(btn){
+btn.addEventListener('click', function(){
+if (!hasPaymentMethod) { window.location.href = 'billing-setup.html?role=trainer'; return; }
+var plan = btn.closest('.plan');
+var name = plan.querySelector('h3').textContent;
+if (btn.getAttribute('data-type') === 'duet') name = 'Duet \u2014 ' + name;
+      else if (btn.getAttribute('data-type') === 'short') name = '30-Minute \u2014 ' + name;
+document.getElementById('cmPackage').textContent = name;
+document.getElementById('cmPrice').textContent = priceFor(btn);
+document.getElementById('cmMethod').textContent = pmLabel();
+pendingBuy = btn;
+document.getElementById('confirmModal').classList.add('show');
+});
+});
+document.getElementById('cmCancel').addEventListener('click', function(){
+pendingBuy = null;
+document.getElementById('confirmModal').classList.remove('show');
+});
+document.getElementById('cmConfirm').addEventListener('click', function(){
+var btn = pendingBuy;
+if (!btn) return;
+pendingBuy = null;
+document.getElementById('confirmModal').classList.remove('show');
+buyVoucher(btn.getAttribute('data-package'), btn, btn.getAttribute('data-type'));
+});
+
+// Unlimited upsell: "you'd have saved $X" from the last 30 days.
+(async function(){
+  try {
+    var r = await fetch('/api/trainers/me');
+    if (!r.ok) return;
+    var me = await r.json();
+    if (me.membershipStatus === 'active') return;
+    var left = 0; /* founding trainer rate retired: Unlimited is $1,100/mo for everyone */
+    var price = 1100;
+    if (left > 0) {
+      price = 950;
+      var f = document.getElementById('foundingNote');
+      f.textContent = 'Founding Trainer rate: $950/mo for your first 12 months. ' + left + ' of 5 spots left.';
+      f.style.display = 'block';
+      document.querySelector('.unlimited-price .num').innerHTML = '$950<span>/mo for 12 months</span>';
+      document.querySelector('.unlimited-price .pay-note').innerHTML = '<b style="color:white;">ACH:</b> $950 &nbsp;&bull;&nbsp; <b style="color:white;">Card:</b> $964.25 (+1.5% &mdash; we cover the rest). Then $1,100/mo.';
+    }
+    var spent = (me.voucherSpend30Cents || 0) / 100;
+    if (spent >= price * 0.75) {
+      var sv = document.getElementById('savingsNote');
+      var diff = spent - price;
+      sv.textContent = 'You paid $' + Math.round(spent).toLocaleString() + ' for sessions in the last 30 days. ' +
+        (diff > 0 ? 'Unlimited would have saved you $' + Math.round(diff).toLocaleString() + '.' : 'You are $' + Math.round(-diff).toLocaleString() + ' away from Unlimited paying for itself.');
+      sv.style.display = 'block';
+    }
+  } catch (e) {}
+})();
+
+document.getElementById('unlimitedBtn').addEventListener('click', function(){
+  if (!hasPaymentMethod) { window.location.href = 'billing-setup.html?role=trainer'; return; }
+  var btn = this;
+  var errEl = document.getElementById('unlimitedError');
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Processing…';
+  fetch('/api/billing/start-membership?as=trainer', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ plan: 'unlimited' })
+  }).then(function(res){ return res.json().then(function(data){ return { ok: res.ok, data: data }; }); })
+  .then(function(result){
+    if (!result.ok) {
+      errEl.textContent = result.data.error || 'Could not start membership.';
+      errEl.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Go Unlimited';
+      return;
+    }
+    window.location.href = 'trainer-dashboard.html';
+  })
+  .catch(function(){
+    errEl.textContent = 'Something went wrong. Please try again.';
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Go Unlimited';
+  });
+});
+
+// --- Auto-repurchase preference: a single dropdown, saves the instant it changes ---
+var AUTO_REPURCHASE_LABELS = {
+  '': 'Auto-repurchase is off — sessions fall back to pay-as-you-go once your balance empties.',
+  '6': 'Saved — the 6-Session Package auto-buys the moment your balance hits 0.',
+  '12': 'Saved — the 12-Session Package auto-buys the moment your balance hits 0.',
+  '24': 'Saved — the 24-Session Package auto-buys the moment your balance hits 0.'
+};
+
+async function loadAutoRepurchase() {
+  try {
+    var res = await fetch('/api/trainers/auto-repurchase');
+    var data = await res.json();
+    if (res.ok) document.getElementById('autoRepurchaseSelect').value = data.autoRepurchasePackage || '';
+  } catch (e) {}
+}
+loadAutoRepurchase();
+
+document.getElementById('autoRepurchaseSelect').addEventListener('change', async function(){
+  var select = this;
+  var statusEl = document.getElementById('autoRepurchaseStatus');
+  var value = select.value || null;
+  statusEl.className = 'auto-status';
+  statusEl.textContent = 'Saving…';
+  select.disabled = true;
+  try {
+    var res = await fetch('/api/trainers/auto-repurchase', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ package: value })
+    });
+    var data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not save.');
+    statusEl.className = 'auto-status ok';
+    statusEl.textContent = AUTO_REPURCHASE_LABELS[value || ''];
+  } catch (e) {
+    statusEl.className = 'auto-status err';
+    statusEl.textContent = e.message || 'Could not save. Please try again.';
+    loadAutoRepurchase();
+  } finally {
+    select.disabled = false;
+  }
+});
+</script>
+<script src="trainer-nav.js"></script>
+<script>
+(function(){
+  fetch('/api/trainers/me').then(function(r){ return r.ok ? r.json() : null; }).then(function(me){
+    if (!me || typeof me.shortVoucherBalance !== 'number') return;
+    var el = document.getElementById('shortBalLine');
+    if (el && me.shortVoucherBalance > 0) el.textContent = 'You have ' + me.shortVoucherBalance + ' 30-minute session credit' + (me.shortVoucherBalance === 1 ? '' : 's') + '. They\'re used first on any session booked for 30 minutes.';
+  }).catch(function(){});
+})();
+</script>
+</body>
+</html>

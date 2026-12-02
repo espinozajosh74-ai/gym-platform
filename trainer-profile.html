@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>My Apollo Page — Apollo Trainer Portal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0E14; --surface:#171B24; --surface-2:#1E2330; --border:#2A3040;
+    --text:#F5F6F8; --text-muted:#9AA3B2; --gold:#C6A15B; --navy:#1A2B4C;
+    --success:#2E7D5B; --danger:#B23B3B;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:'Inter',-apple-system,sans-serif;}
+  a{color:inherit; text-decoration:none;}
+  .app{display:grid; grid-template-columns:240px 1fr; min-height:100vh;}
+  @media (max-width:820px){ .app{grid-template-columns:1fr;} .sidebar{display:none;} }
+  .sidebar{background:var(--surface); border-right:1px solid var(--border); padding:28px 20px; display:flex; flex-direction:column;}
+  .sidebar .logo{font-weight:800; letter-spacing:3px; font-size:15px; margin-bottom:40px; padding:0 8px;}
+  .sidebar nav a{display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:10px; color:var(--text-muted); font-size:14px; font-weight:600; margin-bottom:4px;}
+  .sidebar nav a.active{background:var(--surface-2); color:var(--text);}
+  .sidebar .bottom{margin-top:auto; font-size:13px; color:var(--text-muted); padding:0 8px;}
+  .main{padding:36px 44px; max-width:980px;}
+  @media (max-width:600px){ .main{padding:28px 16px;} }
+  .topbar{display:flex; justify-content:space-between; gap:16px; align-items:flex-start; flex-wrap:wrap; margin-bottom:24px;}
+  .topbar h1{font-size:24px; font-weight:800; margin-bottom:6px;}
+  .topbar p{color:var(--text-muted); font-size:14px; line-height:1.5; max-width:620px;}
+  .status{font-size:12.5px; font-weight:700; border-radius:999px; padding:6px 14px; background:var(--surface-2); color:var(--text-muted); white-space:nowrap;}
+  .status.submitted{background:rgba(198,161,91,.14); color:var(--gold);}
+  .status.approved{background:rgba(46,125,91,.2); color:#5FCF9C;}
+  .status.changes{background:rgba(178,59,59,.2); color:#F0A0A0;}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:26px; margin-bottom:20px; min-width:0;}
+  .card h2{font-size:17px; font-weight:800; margin-bottom:4px;}
+  .card p.sub{color:var(--text-muted); font-size:13.5px; line-height:1.55; margin-bottom:6px;}
+  .seg{display:inline-flex; background:var(--surface-2); border:1px solid var(--border); border-radius:999px; padding:4px; gap:4px; margin:12px 0 10px; flex-wrap:wrap;}
+  .seg button{border:0; background:transparent; color:var(--text-muted); font:inherit; font-weight:700; font-size:13.5px; padding:9px 18px; border-radius:999px; cursor:pointer;}
+  .seg button[aria-pressed="true"]{background:var(--gold); color:#181103;}
+  .seg button:disabled{opacity:.45; cursor:not-allowed;}
+  .typeinfo{font-size:13.5px; color:var(--text-muted); line-height:1.55; background:var(--surface-2); border-radius:12px; padding:14px 16px;}
+  .typeinfo b{color:var(--text);}
+  label{display:block; font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; margin:16px 0 6px;}
+  .hint{font-size:12.5px; color:var(--text-muted); margin-top:5px; line-height:1.45;}
+  input[type=text], input[type=email], input[type=url], input[type=number], input[type=date], textarea{width:100%; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; color:var(--text); font-size:14px; font-family:inherit;}
+  textarea{min-height:96px; resize:vertical; line-height:1.5;}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:0 16px;}
+  @media (max-width:640px){ .row2{grid-template-columns:1fr;} }
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chips label{margin:0; text-transform:none; letter-spacing:0; font-size:13px; font-weight:600; color:var(--text); border:1px solid var(--border); border-radius:999px; padding:7px 12px; cursor:pointer; display:flex; gap:6px; align-items:center;}
+  .chips input{accent-color:var(--gold);}
+  .check{display:flex; gap:10px; align-items:flex-start; margin-top:14px; font-size:13.5px; color:var(--text-muted); text-transform:none; letter-spacing:0; font-weight:500; line-height:1.5;}
+  .check input{margin-top:3px; accent-color:var(--gold);}
+  .photos{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:14px; margin-top:10px;}
+  .ph{border:1px dashed var(--border); border-radius:12px; padding:10px; text-align:center; font-size:12.5px; color:var(--text-muted);}
+  .ph img{width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:8px; display:block; margin-bottom:8px; background:var(--surface-2);}
+  .ph .empty{aspect-ratio:4/5; display:grid; place-items:center; background:var(--surface-2); border-radius:8px; margin-bottom:8px;}
+  .ph button{background:none; border:0; color:var(--gold); font:inherit; font-weight:700; cursor:pointer; padding:4px;}
+  .testi{border:1px solid var(--border); border-radius:12px; padding:14px; margin-top:12px;}
+  .btn{display:inline-flex; align-items:center; justify-content:center; padding:13px 22px; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer; border:1px solid transparent; font-family:inherit;}
+  .btn-primary{background:var(--gold); color:#181103;}
+  .btn-outline{background:transparent; color:var(--text); border-color:var(--border);}
+  .btn:disabled{opacity:.6; cursor:default;}
+  .actions{display:flex; gap:12px; flex-wrap:wrap; align-items:center;}
+  .msg{font-size:13.5px; margin-top:12px; display:none; line-height:1.5;}
+  .msg.ok{color:#5FCF9C;} .msg.err{color:#F0A0A0;}
+  .note{background:rgba(178,59,59,.15); border:1px solid rgba(178,59,59,.5); border-radius:12px; padding:14px 16px; font-size:13.5px; margin-bottom:20px; display:none;}
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  th{text-align:left; color:var(--text-muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.5px; padding:8px 8px 8px 0; border-bottom:1px solid var(--border);}
+  td{padding:10px 8px 10px 0; border-bottom:1px solid var(--border); vertical-align:top;}
+  .tw{overflow-x:auto;}
+  .private{display:inline-block; font-size:11px; font-weight:800; letter-spacing:.5px; color:var(--text-muted); border:1px solid var(--border); border-radius:6px; padding:1px 6px; margin-left:6px; vertical-align:1px;}
+  [hidden]{display:none !important;}
+  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+</style>
+<link rel="stylesheet" href="/ui.css">
+<script src="/brand.js" defer></script></head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="logo">APOLLO</div>
+    <nav>
+      <a href="trainer-dashboard.html">&#127968; Dashboard</a>
+      <a href="trainer-schedule.html">&#128197; Schedule</a>
+      <a href="trainer-vouchers.html">&#127903; Vouchers</a>
+      <a href="billing-setup.html?role=trainer">&#128179; Billing</a>
+      <a href="trainer-profile.html" class="active">&#127760; My Apollo Page</a>
+      <a href="trainer-referrals.html">&#129309; Referrals</a>
+      <a href="#" id="logoutLink">&#128682; Log Out</a>
+    </nav>
+    <div class="bottom"><a href="index.html" style="color:var(--text-muted);">&larr; Back to site</a><br><br>Apollo Gym<br>Trainer Portal</div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <h1>My Apollo Page</h1>
+        <p>Your page on gym.invalid/trainers. Fill this out and submit it. Apollo reviews it, then it goes live.</p>
+      </div>
+      <span class="status" id="statusPill">Loading…</span>
+    </div>
+
+    <div class="note" id="adminNote"></div>
+
+    <div class="card" id="upgradeCard" hidden>
+      <h2>Your own page is an Unlimited perk</h2>
+      <p class="sub">Trainers on the Unlimited membership get a page on gym.invalid with a "request a session" form that goes straight to them.</p>
+      <a class="btn btn-primary" href="trainer-vouchers.html" style="margin-top:10px;">See Unlimited</a>
+    </div>
+
+    <form id="pf" novalidate hidden>
+      <!-- Page type -->
+      <div class="card">
+        <h2>Page type</h2>
+        <p class="sub">This decides how your page is labeled and where session requests go.</p>
+        <div class="seg" role="group" aria-label="Page type">
+          <button type="button" id="tIndependent" aria-pressed="true">Independent trainer</button>
+          <button type="button" id="tStaff" aria-pressed="false">Apollo staff</button>
+        </div>
+        <div class="typeinfo" id="typeInfo"></div>
+      </div>
+
+      <!-- Basics -->
+      <div class="card">
+        <h2>The basics</h2>
+        <div class="row2">
+          <div><label for="displayName">Name as it should appear</label><input type="text" id="displayName" maxlength="80"></div>
+          <div data-only="staff"><label for="title">Title</label><input type="text" id="title" maxlength="60" placeholder="Owner & Head Coach"></div>
+          <div data-only="independent"><label for="yearsCoaching">Years coaching</label><input type="number" id="yearsCoaching" min="0" max="60"></div>
+        </div>
+        <div data-only="staff" class="row2"><div><label for="yearsCoachingS">Years coaching</label><input type="number" id="yearsCoachingS" min="0" max="60"></div></div>
+        <label for="shortBio">Short bio <span class="hint" style="text-transform:none; letter-spacing:0;">(2–4 sentences, shown on the trainer list)</span></label>
+        <textarea id="shortBio" maxlength="320" style="min-height:80px;"></textarea>
+        <div class="hint"><span id="shortBioCount">0</span>/320</div>
+        <label for="about">About me (optional)</label>
+        <textarea id="about" maxlength="2000" style="min-height:140px;" placeholder="Your story, how you coach, what clients can expect."></textarea>
+      </div>
+
+      <!-- Coaching -->
+      <div class="card">
+        <h2>Your coaching</h2>
+        <label>Specialties (pick up to 4)</label>
+        <div class="chips" id="specialties"></div>
+        <label for="specialtyOther">Other specialty (optional)</label>
+        <input type="text" id="specialtyOther" maxlength="60">
+        <label for="certifications">Certifications</label>
+        <input type="text" id="certifications" maxlength="300" placeholder="NASM-CPT, Precision Nutrition Level 1">
+        <label for="bestFit">Who you work best with</label>
+        <input type="text" id="bestFit" maxlength="160" placeholder="Busy professionals 40–60 coming back from injury">
+        <label for="availability">Days and times you train at Apollo</label>
+        <input type="text" id="availability" maxlength="200" placeholder="Mon–Thu 6–11 AM, Sat mornings">
+        <label for="languages">Languages (optional)</label>
+        <input type="text" id="languages" maxlength="120" placeholder="English, Spanish, Armenian">
+      </div>
+
+      <!-- Photos -->
+      <div class="card">
+        <h2>Photos</h2>
+        <p class="sub">A clear headshot is required. Up to 3 photos of you coaching are optional. Only use photos of clients who said yes.</p>
+        <div class="photos" id="photos"></div>
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" hidden>
+      </div>
+
+      <!-- Links + testimonials -->
+      <div class="card">
+        <h2>Social media and links (optional)</h2>
+        <div class="row2">
+          <div><label for="instagram">Instagram handle</label><input type="text" id="instagram" maxlength="80" placeholder="@yourhandle"></div>
+          <div><label for="website">Website</label><input type="url" id="website" maxlength="200" placeholder="yoursite.com"></div>
+          <div><label for="tiktok">TikTok</label><input type="url" id="tiktok" maxlength="200"></div>
+          <div><label for="youtube">YouTube</label><input type="url" id="youtube" maxlength="200"></div>
+        </div>
+        <label style="margin-top:22px;">Client testimonials (optional, up to 2)</label>
+        <div id="testis"></div>
+      </div>
+
+      <!-- Independent: requests + private -->
+      <div class="card" data-only="independent">
+        <h2>Session requests and business details</h2>
+        <label for="requestEmail">Send session requests to (optional)</label>
+        <input type="email" id="requestEmail" maxlength="160">
+        <div class="hint">Leave blank to use the email you log in with. Requests from your page go straight to you. Apollo also keeps the person's contact info in its records.</div>
+        <label for="insuranceExpires">Liability insurance expiration <span class="private">PRIVATE</span></label>
+        <input type="date" id="insuranceExpires">
+        <div class="hint">Not shown on your page. Apollo uses it to remind you before your policy lapses.</div>
+        <label class="check"><input type="checkbox" id="independentAck"> I'm an independent business. I set my own services, schedule, prices and policies, and my page will say so. Apollo Gym doesn't employ me or provide my training services.</label>
+      </div>
+
+      <!-- Permission + actions -->
+      <div class="card">
+        <label class="check" style="margin-top:0;"><input type="checkbox" id="mediaPermission"> Apollo Gym can show my name, photos and the content above on gym.invalid and @apollogym.</label>
+        <div class="actions" style="margin-top:20px;">
+          <button class="btn btn-primary" type="submit" id="submitBtn">Submit for Review</button>
+          <button class="btn btn-outline" type="button" id="saveBtn">Save Draft</button>
+          <a class="btn btn-outline" id="previewLink" href="#" target="_blank" rel="noopener" hidden>Preview</a>
+          <a class="btn btn-outline" id="liveLink" href="#" target="_blank" rel="noopener" hidden>View Live Page</a>
+        </div>
+        <p class="msg" id="formMsg"></p>
+      </div>
+    </form>
+
+    <div class="card" id="requestsCard" hidden>
+      <h2>Session requests from your page</h2>
+      <p class="sub">These went straight to your email.</p>
+      <div class="tw" id="requestList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+var state = { allowedTypes:['independent'], pageType:'independent', photos:[], slug:'', live:false, specialties:[] };
+var SLOTS = [['headshot','Headshot (required)'],['action-1','Coaching photo'],['action-2','Coaching photo'],['action-3','Coaching photo']];
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function msg(t, ok){ var m=$('formMsg'); m.textContent=t; m.className='msg '+(ok?'ok':'err'); m.style.display='block'; }
+
+$('logoutLink').addEventListener('click', async function(e){ e.preventDefault(); await fetch('/api/trainers/logout', { method:'POST' }); location.href='trainer-portal.html'; });
+
+var STATUS = { draft:['Draft',''], submitted:['Submitted for review','submitted'], changes:['Changes requested','changes'], approved:['Live','approved'] };
+function setStatus(s){ var v=STATUS[s]||STATUS.draft; var p=$('statusPill'); p.textContent=v[0]; p.className='status '+v[1]; }
+
+function setType(t){
+  if (state.allowedTypes.indexOf(t) < 0) return;
+  state.pageType = t;
+  $('tIndependent').setAttribute('aria-pressed', t==='independent');
+  $('tStaff').setAttribute('aria-pressed', t==='staff');
+  document.querySelectorAll('[data-only]').forEach(function(el){ el.hidden = el.getAttribute('data-only') !== t; });
+  $('typeInfo').innerHTML = t === 'staff'
+    ? '<b>Apollo staff page.</b> Labeled "Apollo Gym coach" with your title. Session requests come into Apollo\'s lead list and get Apollo\'s follow-up. Pricing follows Apollo\'s programs, so there\'s no price field.'
+    : '<b>Independent trainer page.</b> Labeled "Independent personal trainer · Trains at Apollo Gym", with a note that you run your own business and set your own services and prices. Session requests go straight to you, and Apollo keeps the person\'s contact info in its records. Pricing isn\'t shown on the page; you discuss it with clients directly.' +
+      (state.allowedTypes.indexOf('staff') < 0 ? '<br><br>Apollo staff pages are for Apollo\'s own coaches and are set by Apollo.' : '');
+}
+$('tIndependent').addEventListener('click', function(){ setType('independent'); });
+$('tStaff').addEventListener('click', function(){ setType('staff'); });
+
+function renderSpecialties(sel){
+  $('specialties').innerHTML = state.specialties.map(function(s, i){
+    return '<label><input type="checkbox" value="'+esc(s)+'" id="sp'+i+'"'+(sel.indexOf(s)>=0?' checked':'')+'> '+esc(s)+'</label>';
+  }).join('');
+  $('specialties').addEventListener('change', function(e){
+    var on = $('specialties').querySelectorAll('input:checked');
+    if (on.length > 4) { e.target.checked = false; msg('Pick up to 4 specialties.', false); }
+  });
+}
+
+function renderTestis(list){
+  var t = (list || []).concat([{},{}]).slice(0,2);
+  $('testis').innerHTML = t.map(function(x, i){
+    return '<div class="testi"><label for="tq'+i+'" style="margin-top:0">Testimonial '+(i+1)+'</label><textarea id="tq'+i+'" maxlength="400" style="min-height:70px">'+esc(x.quote||'')+'</textarea>' +
+      '<label for="tb'+i+'">Client name as they want it shown</label><input type="text" id="tb'+i+'" maxlength="60" placeholder="Maria L., 52" value="'+esc(x.by||'')+'">' +
+      '<label class="check"><input type="checkbox" id="tp'+i+'"'+(x.permission?' checked':'')+'> This client said Apollo can show this quote with their name.</label></div>';
+  }).join('');
+}
+
+function renderPhotos(){
+  var bust = Date.now();
+  $('photos').innerHTML = SLOTS.map(function(s){
+    var has = state.photos.indexOf(s[0]) >= 0;
+    return '<div class="ph">' + (has ? '<img src="/api/trainers/profile/photo?slot='+s[0]+'&t='+bust+'" alt="'+esc(s[1])+'">' : '<div class="empty">'+esc(s[1])+'</div>') +
+      '<button type="button" data-up="'+s[0]+'">'+(has?'Replace':'Upload')+'</button>' + (has ? ' <button type="button" data-rm="'+s[0]+'">Remove</button>' : '') + '</div>';
+  }).join('');
+}
+var pendingSlot = null;
+$('photos').addEventListener('click', async function(e){
+  var up = e.target.getAttribute && e.target.getAttribute('data-up');
+  var rm = e.target.getAttribute && e.target.getAttribute('data-rm');
+  if (up) { pendingSlot = up; $('fileInput').value=''; $('fileInput').click(); }
+  if (rm) {
+    await fetch('/api/trainers/profile/photo', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ slot: rm, remove: true }) });
+    state.photos = state.photos.filter(function(x){ return x !== rm; }); renderPhotos();
+  }
+});
+function resize(file){
+  return new Promise(function(resolve, reject){
+    var img = new Image(); var url = URL.createObjectURL(file);
+    img.onload = function(){
+      var max = 1400, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+      var c = document.createElement('canvas'); c.width = Math.round(w*k); c.height = Math.round(h*k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = function(){ reject(new Error('Could not read that image.')); };
+    img.src = url;
+  });
+}
+$('fileInput').addEventListener('change', async function(){
+  var f = this.files && this.files[0]; if (!f || !pendingSlot) return;
+  msg('Uploading photo…', true);
+  try {
+    var dataUrl = await resize(f);
+    var r = await fetch('/api/trainers/profile/photo', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ slot: pendingSlot, dataUrl: dataUrl }) });
+    var d = await r.json().catch(function(){ return {}; });
+    if (!r.ok) throw new Error(d.error || 'Upload failed.');
+    if (state.photos.indexOf(pendingSlot) < 0) state.photos.push(pendingSlot);
+    renderPhotos(); msg('Photo uploaded. It goes live when Apollo approves your page.', true);
+  } catch (err) { msg(err.message, false); }
+});
+
+$('shortBio').addEventListener('input', function(){ $('shortBioCount').textContent = this.value.length; });
+
+function collect(action){
+  var v = function(id){ return $(id).value; };
+  var staff = state.pageType === 'staff';
+  return {
+    action: action, pageType: state.pageType,
+    displayName: v('displayName'), title: v('title'), shortBio: v('shortBio'), about: v('about'),
+    yearsCoaching: staff ? v('yearsCoachingS') : v('yearsCoaching'),
+    specialties: Array.prototype.map.call($('specialties').querySelectorAll('input:checked'), function(i){ return i.value; }),
+    specialtyOther: v('specialtyOther'), certifications: v('certifications'), bestFit: v('bestFit'), availability: v('availability'), languages: v('languages'),
+    instagram: v('instagram'), website: v('website'), tiktok: v('tiktok'), youtube: v('youtube'),
+    testimonials: [0,1].map(function(i){ return { quote: v('tq'+i), by: v('tb'+i), permission: $('tp'+i).checked }; }).filter(function(t){ return t.quote.trim(); }),
+    requestEmail: v('requestEmail'), insuranceExpires: v('insuranceExpires'), independentAck: $('independentAck').checked,
+    mediaPermission: $('mediaPermission').checked
+  };
+}
+
+async function save(action){
+  var btn = action === 'submit' ? $('submitBtn') : $('saveBtn'); var label = btn.textContent;
+  btn.disabled = true; btn.textContent = action === 'submit' ? 'Submitting…' : 'Saving…'; $('formMsg').style.display='none';
+  try {
+    var r = await fetch('/api/trainers/profile', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(collect(action)) });
+    var d = await r.json().catch(function(){ return {}; });
+    if (!r.ok) throw new Error(d.error || 'Could not save. Please try again.');
+    state.slug = d.slug || state.slug; setStatus(d.status); showLinks();
+    msg(action === 'submit' ? 'Submitted. Apollo will review your page and email you when it\'s live.' : 'Draft saved.', true);
+  } catch (err) { msg(err.message, false); }
+  btn.disabled = false; btn.textContent = label;
+}
+$('pf').addEventListener('submit', function(e){ e.preventDefault(); save('submit'); });
+$('saveBtn').addEventListener('click', function(){ save('save'); });
+
+function showLinks(){
+  if (state.slug) { $('previewLink').href = '/trainers/' + encodeURIComponent(state.slug) + '?preview=1'; $('previewLink').hidden = false; }
+  if (state.slug && state.live) { $('liveLink').href = '/trainers/' + encodeURIComponent(state.slug); $('liveLink').hidden = false; }
+}
+
+function fill(d){
+  var x = d.draft || {};
+  var set = function(id, val){ if (val != null) $(id).value = val; };
+  set('displayName', x.displayName || d.name); set('title', x.title); set('shortBio', x.shortBio); set('about', x.about);
+  set('yearsCoaching', x.yearsCoaching || ''); set('yearsCoachingS', x.yearsCoaching || '');
+  set('specialtyOther', x.specialtyOther); set('certifications', x.certifications); set('bestFit', x.bestFit); set('availability', x.availability);
+  set('languages', x.languages); set('instagram', x.instagram ? '@' + x.instagram : '');
+  set('website', x.website); set('tiktok', x.tiktok); set('youtube', x.youtube); set('requestEmail', x.requestEmail); set('insuranceExpires', x.insuranceExpires);
+  $('independentAck').checked = !!x.independentAck; $('mediaPermission').checked = !!x.mediaPermission;
+  $('shortBioCount').textContent = ($('shortBio').value || '').length;
+  renderSpecialties(x.specialties || []); renderTestis(x.testimonials);
+}
+
+function renderRequests(list){
+  if (!list || !list.length) { $('requestList').innerHTML = '<p class="sub">No requests yet. They\'ll show here once your page is live.</p>'; return; }
+  $('requestList').innerHTML = '<table><thead><tr><th>Date</th><th>Name</th><th>Contact</th><th>Goal</th><th>Best times</th></tr></thead><tbody>' +
+    list.map(function(r){ return '<tr><td>'+new Date(r.createdAt).toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.email)+'<br>'+esc(r.phone)+'</td><td>'+esc(r.goal)+'</td><td>'+esc(r.when)+'</td></tr>'; }).join('') +
+    '</tbody></table>';
+}
+
+(async function init(){
+  var r = await fetch('/api/trainers/profile');
+  if (r.status === 401) { location.href = 'trainer-portal.html'; return; }
+  var d = await r.json();
+  state.allowedTypes = d.allowedTypes || ['independent']; state.photos = d.photos || []; state.slug = d.slug || ''; state.live = !!d.live; state.specialties = d.specialties || [];
+  setStatus(d.status);
+  if (d.adminNote) { $('adminNote').textContent = 'Apollo asked for changes: ' + d.adminNote; $('adminNote').style.display = 'block'; }
+  if (!d.canBuild) { $('upgradeCard').hidden = false; return; }
+  $('tStaff').disabled = state.allowedTypes.indexOf('staff') < 0;
+  if ($('tStaff').disabled) $('tStaff').title = 'Set by Apollo for Apollo staff';
+  fill(d); renderPhotos(); setType(d.pageType || state.allowedTypes[0]); showLinks();
+  $('pf').hidden = false;
+  if (d.pageType === 'independent') { $('requestsCard').hidden = false; renderRequests(d.requests); }
+})();
+</script>
+<script src="trainer-nav.js" defer></script>
+</body>
+</html>

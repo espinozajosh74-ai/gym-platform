@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><script src="/brand.js" defer></script></head>
+<body><div id="app"><h1>System health</h1><p class="ax-sub">What's connected, what's missing and how big this business is. No secrets are ever shown here.</p>
+<div id="upd"></div>
+<div class="ax-grid" id="counts"></div>
+<div class="ax-card"><h3>Connections</h3><div id="checks"></div></div>
+<div class="ax-card" id="demoCard" style="display:none"><h3>Demo data</h3><p class="ax-muted">Want to see it working before you add real clients? Load sample clients, classes and bookings. Everything is tagged, and Remove deletes only the sample items.</p><div class="ax-flex" style="margin-top:8px"><button class="ax-btn" id="dl">Load demo data</button><button class="ax-btn ghost" id="dc">Remove demo data</button></div><div class="ax-msg" id="dm"></div></div>
+<div class="ax-card"><h3>This business</h3><div id="biz" class="ax-muted"></div></div></div>
+<script src="admin-ui.js"></script>
+<script>AdminUI.boot({title:'System health',perm:'settings'}).then(function(){var A=AdminUI;A.api('/api/admin/platform').then(function(d){
+ if(d.fresh)demoCard.style.display='';
+ if(d.update&&d.update.available)upd.innerHTML='<div class="ax-card" style="border-color:#C6A15B"><h3>Update available: version '+A.esc(d.update.latest)+'</h3><p class="ax-muted">You have '+A.esc(d.update.current)+'. '+A.esc(d.update.notes||'')+'</p>'+(d.update.guide?'<a class="ax-btn sm" target="_blank" rel="noopener" href="'+A.esc(d.update.guide)+'">How to update (2 minutes)</a>':'')+'</div>';
+ else if(d.update&&d.update.current)upd.innerHTML='<p class="ax-muted" style="margin-bottom:10px">Version '+A.esc(d.update.current)+' (up to date)</p>';
+ counts.innerHTML=Object.keys(d.counts).map(function(k){return '<div class="ax-stat"><div class="l">'+k.replace(/([A-Z])/g,' $1')+'</div><div class="v">'+d.counts[k]+'</div></div>'}).join('');
+ checks.innerHTML=d.checks.map(function(c){return '<div class="ax-flex" style="padding:8px 0;border-bottom:1px solid var(--border)"><span class="ax-pill '+(c.ok?'g':c.required?'r':'a')+'" style="min-width:64px;text-align:center">'+(c.ok?'connected':c.required?'MISSING':'optional')+'</span><div><b>'+A.esc(c.label)+'</b><div class="ax-muted">'+A.esc(c.hint)+'</div></div></div>'}).join('');
+ biz.innerHTML='Tenant ID: <b>'+A.esc(d.tenant)+'</b> · Business: <b>'+A.esc(d.business)+'</b> · Type: '+A.esc(d.vertical)+' · Active services: '+d.services+' · Setup '+(d.setupComplete?'complete':'not finished (see Settings)');
+});
+ function demo(a){A.api('/api/admin/demo',{action:a}).then(function(r){A.msg('dm',a==='load'?'Loaded '+r.clients+' clients, '+r.offerings+' classes, '+r.bookings+' bookings. '+(r.note||''):'Removed '+r.removed+' demo items.','ok')}).catch(function(e){A.msg('dm',e.message,'err')})}
+ dl.onclick=function(){demo('load')};dc.onclick=function(){demo('clear')};
+});</script></body></html>
