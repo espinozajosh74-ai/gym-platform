@@ -118,7 +118,10 @@ api('/api/setup/status').then(function(s){S=s;
  if(s.needsOwner){step(1);return}
  if(!s.signedIn){main.innerHTML='<div class="card"><h2>Sign in to continue</h2><p class="hint">This site already has an owner.</p><a class="btn" href="admin-login.html">Sign in</a></div>';return}
  mode=s.siteMode||'full';
- if(s.setupComplete){main.innerHTML='<div class="card"><h2>Setup is complete</h2><a class="btn" href="admin-dashboard.html">Go to my dashboard</a> <a class="btn ghost" href="admin-settings.html">Settings</a></div>';return}
+ // Signed-in owners can reopen a single step after setup, e.g. /setup.html?redo=stripe to swap test keys for live keys.
+ var redo=(location.search.match(/[?&]redo=(stripe|email)/)||[])[1];
+ if(redo){({stripe:s3,email:s4})[redo]();bar(redo==='stripe'?6:7);return}
+ if(s.setupComplete){main.innerHTML='<div class="card"><h2>Setup is complete</h2><a class="btn" href="admin-dashboard.html">Go to my dashboard</a> <a class="btn ghost" href="admin-settings.html">Settings</a></div><div class="card"><h2>Change a connection</h2><p class="hint">Switching from Stripe test keys to live keys, or updating your email key?</p><a class="btn" href="setup.html?redo=stripe">Update Stripe keys</a> <a class="btn ghost" href="setup.html?redo=email">Update email (Resend)</a></div>';return}
  step(2)
 }).catch(function(e){main.innerHTML='<div class="card">Couldn\'t load setup: '+esc(e.message)+'</div>'})
 })();

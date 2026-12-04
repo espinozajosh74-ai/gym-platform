@@ -2,38 +2,185 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0B0E14;--surface:#171B24;--border:#2A3040;--text:#F5F6F8;--muted:#9AA3B2;--gold:#C6A15B}
-*{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--text);font-family:Inter,-apple-system,sans-serif;line-height:1.6}
-.wrap{max-width:760px;margin:0 auto;padding:36px 20px 80px}h1{font-size:32px;font-weight:800}.sub{color:var(--muted);margin:6px 0 26px}
-.step{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin-bottom:14px}.step h2{font-size:18px;margin-bottom:6px}
+:root{--bg:#0B0E14;--surface:#171B24;--border:#2A3040;--text:#F5F6F8;--muted:#9AA3B2;--gold:#C6A15B;--ok:#4ADE80;--warn:#F5C26B}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}body{background:var(--bg);color:var(--text);font-family:Inter,-apple-system,sans-serif;line-height:1.65}
+.wrap{max-width:800px;margin:0 auto;padding:36px 20px 90px}h1{font-size:32px;font-weight:800}.sub{color:var(--muted);margin:6px 0 22px}
+.step{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px 24px;margin-bottom:16px}.step h2{font-size:19px;margin-bottom:8px}
 .step h2 span{display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#181103;align-items:center;justify-content:center;font-size:14px;margin-right:10px}
-ol,ul{margin:8px 0 0 22px;color:#C9CFDA}li{margin:4px 0}a{color:var(--gold)}.note{color:var(--muted);font-size:14px;margin-top:8px}
-code{background:#1E2330;padding:2px 6px;border-radius:6px;font-size:13.5px}h2.big{font-size:22px;margin:34px 0 12px}
+.step h3{font-size:15px;margin:18px 0 4px;color:var(--gold)}
+ol,ul{margin:8px 0 0 22px;color:#C9CFDA}li{margin:6px 0}a{color:var(--gold)}.note{color:var(--muted);font-size:14px;margin-top:10px}
+code{background:#1E2330;padding:2px 6px;border-radius:6px;font-size:13.5px;word-break:break-all}h2.big{font-size:23px;margin:38px 0 12px}
+.see,.fix,.warn{border-radius:10px;padding:10px 14px;margin-top:12px;font-size:14.5px}
+.see{background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.3)}.see b{color:var(--ok)}
+.fix{background:rgba(245,194,107,.07);border:1px solid rgba(245,194,107,.3)}.fix b{color:var(--warn)}
+.warn{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.35)}.warn b{color:#F87171}
+.toc{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 24px;margin-bottom:18px}.toc ol{columns:2;column-gap:30px;margin-top:6px}.toc li{margin:3px 0;break-inside:avoid}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14.5px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}th{color:var(--muted);font-weight:600}
+pre{background:#10131B;border:1px solid var(--border);border-radius:12px;padding:16px;white-space:pre-wrap;font:13.5px/1.55 ui-monospace,Menlo,monospace;color:#DDE2EC;margin-top:10px;max-height:420px;overflow:auto}
+button.copy{background:var(--gold);color:#181103;border:0;border-radius:10px;padding:11px 20px;font-weight:700;font-size:15px;cursor:pointer;margin-top:12px;font-family:inherit}
+@media(max-width:640px){.toc ol{columns:1}}
 </style></head><body><div class="wrap">
-<h1>Install guide</h1><p class="sub">From purchase to a live branded booking app. About 20 minutes, no coding, and nothing to pay for beyond the services below.</p>
+<h1>Install guide</h1>
+<p class="sub">From purchase to a live, branded booking app that takes payments. Plan on about 30 to 45 minutes the first time. You do not need to know how to code. Every click is spelled out below, and there is an AI helper prompt near the bottom if you get stuck.</p>
 
-<div class="step"><h2><span>1</span>Get your license key</h2><p>After you buy, you get an email with your <b>license key</b> (it looks like <code>GYM-XXXXX-XXXXX-XXXXX-XXXXX</code>) and your install link. Keep that email.</p></div>
+<div class="toc"><b>Jump to a section</b><ol>
+<li><a href="#before">Before you start</a></li><li><a href="#s1">Your license key</a></li><li><a href="#s2">GitHub account</a></li><li><a href="#s3">Netlify account</a></li>
+<li><a href="#s4">Install the platform</a></li><li><a href="#s5">Run the setup wizard</a></li><li><a href="#stripe">Connect Stripe (payments)</a></li><li><a href="#email">Connect Resend (email)</a></li>
+<li><a href="#domain">Your own web address</a></li><li><a href="#phone">Put the app on a phone</a></li><li><a href="#plugin">Add to an existing website</a></li><li><a href="#golive">Go live checklist</a></li>
+<li><a href="#trouble">Troubleshooting</a></li><li><a href="#ai">AI helper prompt</a></li><li><a href="#update">Updating</a></li><li><a href="#help">Getting help</a></li></ol></div>
 
-<div class="step"><h2><span>2</span>Create a free Netlify account</h2><p>Netlify is where your site lives. Sign up at <a href="https://app.netlify.com/signup" target="_blank" rel="noopener">netlify.com</a> (the free plan is enough to start). It's your account, so you stay in control of everything.</p></div>
+<div class="step" id="before"><h2>Before you start</h2>
+<p>You will create a few free accounts. They are all yours, so your clients, money and data stay under your control. Open a notes app or a blank document now. You will paste a few things there as you go.</p>
+<table><tr><th>Account</th><th>What it does</th><th>Cost</th></tr>
+<tr><td><b>GitHub</b></td><td>Holds your own copy of the platform's files. Netlify needs it to install.</td><td>Free</td></tr>
+<tr><td><b>Netlify</b></td><td>Runs your site and app on the internet.</td><td>Free plan is enough to start</td></tr>
+<tr><td><b>Stripe</b></td><td>Takes card payments from your clients and pays you directly.</td><td>No monthly fee. Stripe takes a small fee per payment (about 2.9% plus 30 cents in the US).</td></tr>
+<tr><td><b>Resend</b> (optional)</td><td>Sends confirmation and reminder emails.</td><td>Free plan</td></tr>
+<tr><td><b>Domain name</b> (optional)</td><td>A web address like <code>book.yourgym.com</code>. You can use the free <code>.netlify.app</code> address first.</td><td>You may already own one</td></tr></table>
+<p class="note"><b>Safety rules:</b> never email or post your Stripe secret key or any password, and do not paste them into an AI chat (the AI helper does not need them). Use a password manager or a notes file on your own computer. Your secret key goes in exactly one place: the setup wizard on your own site.</p></div>
 
-<div class="step"><h2><span>3</span>Click the install button</h2><p>Use the install link from your email. Netlify copies the platform into your account and builds it. This takes 2 to 3 minutes. When it says <b>Published</b>, click the web address at the top. That's your site.</p></div>
+<div class="step" id="s1"><h2><span>1</span>Get your license key</h2>
+<ol><li>After you buy, you land on a thank-you page that shows your license key. It looks like <code>GYM-XXXXX-XXXXX-XXXXX-XXXXX</code>.</li><li>We also email it to the address you used at checkout. Check your spam or promotions folder if you do not see it within a few minutes.</li><li>Copy the key into your notes file. You will paste it into the setup wizard in step 5.</li></ol>
+<div class="see"><b>You should see:</b> a key starting with <code>GYM-</code> and four groups of letters and numbers.</div>
+<div class="fix"><b>If you lost it:</b> reply to your license email with the email address you purchased with and we will resend it.</div>
+<p class="note">One key covers one gym business. It attaches to the first site that uses it.</p></div>
 
-<div class="step"><h2><span>4</span>Run the setup wizard</h2><p>Open <code>your-address.netlify.app/setup.html</code>. The wizard walks you through eight short steps:</p>
-<ol><li>Create your owner login and enter your license key.</li><li>Choose a full website or plug-in for your existing site, and your business type.</li><li>Add your name, logo and colors. This becomes your app icon.</li><li>Set your shop prices.</li><li>Optional: use your own web address.</li><li>Connect Stripe so you get paid directly. Use test keys first if you want to practice.</li><li>Optional: connect free email sending with Resend.</li><li>Copy the ready-made message that invites your clients to install your app.</li></ol>
-<p class="note">Stuck on a step? Every step has a Skip button, and you can come back later from Settings.</p></div>
+<div class="step" id="s2"><h2><span>2</span>Create a free GitHub account</h2>
+<p>You only need this so Netlify can put a copy of the platform in your name. You never have to write or read code.</p>
+<ol><li>Go to <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a>.</li><li>Enter your email, create a password, and choose a username. Your business name without spaces works well, for example <code>ironworksfitness</code>.</li><li>Solve the puzzle, then click <b>Create account</b>.</li><li>GitHub emails you a launch code. Type it in to verify your email.</li><li>If GitHub asks questions about your goals, you can click <b>Skip personalization</b>.</li></ol>
+<div class="see"><b>You should see:</b> your GitHub home page with your username in the top right corner.</div>
+<div class="fix"><b>Already have GitHub?</b> Sign in and keep going. Use whichever account you want the platform copy to live in.</div></div>
 
-<div class="step"><h2><span>5</span>Try it with demo data</h2><p>In the admin area, open <b>System health</b> and press <b>Load demo data</b> to see sample clients, classes and bookings. Press <b>Remove demo data</b> when you're ready to go live.</p></div>
+<div class="step" id="s3"><h2><span>3</span>Create a free Netlify account</h2>
+<ol><li>Go to <a href="https://app.netlify.com/signup" target="_blank" rel="noopener">app.netlify.com/signup</a>.</li><li>Click <b>Sign up with GitHub</b>. This is the easiest option because it links the two accounts for you.</li><li>GitHub shows a screen asking to authorize Netlify. Click <b>Authorize Netlify</b> (you may need to type your GitHub password).</li><li>Netlify asks for a team name. Use your business name. Choose the <b>Free</b> plan if it asks you to pick one.</li></ol>
+<div class="see"><b>You should see:</b> the Netlify dashboard, usually an empty list of projects.</div>
+<div class="fix"><b>Signed up with email instead?</b> That works too. In the next step Netlify will ask you to connect GitHub, and you just follow its prompts.</div></div>
 
-<div class="step" id="domain"><h2><span>6</span>Use your own domain (optional)</h2><p>In the wizard (or Admin, Your domain) you'll get exact, copy-and-paste instructions: add the domain in Netlify, add one DNS record at your domain provider, then press Check connection. We recommend a subdomain like <code>book.yourgym.com</code>. It keeps your current website untouched.</p></div>
+<div class="step" id="s4"><h2><span>4</span>Install the platform with one click</h2>
+<ol><li>Open this link: <a href="https://app.netlify.com/start/deploy?repository=https://github.com/espinozajosh74-ai/gym-platform" target="_blank" rel="noopener"><b>Deploy to Netlify</b></a>.</li><li>If it shows <b>Connect to GitHub</b>, click it and approve any permission screens. Choose to allow access to <b>all repositories</b> or just new ones. It only needs to create one new repository for you.</li><li>Under repository name, type a name such as <code>my-gym-app</code>. Leave the other boxes as they are.</li><li>Click <b>Save &amp; deploy</b>.</li><li>Wait 2 to 3 minutes. Netlify shows a log scrolling by. That is normal.</li><li>When the page says <b>Published</b>, click the web address near the top (it looks like <code>something-random-123.netlify.app</code>). That is your site. Copy that address into your notes file.</li></ol>
+<div class="see"><b>You should see:</b> a green <b>Published</b> label and a working home page at your address.</div>
+<div class="fix"><b>If it says "Deploy failed":</b> click <b>Retry deploy</b>, then <b>Deploy site</b> once. If it fails twice, copy the last 20 lines of the log and use the AI helper at the bottom of this page, or contact us.</div>
+<h3>Optional: pick a nicer free address</h3>
+<ol><li>In Netlify, open your site, then <b>Site configuration</b> (left menu) and <b>Change site name</b>.</li><li>Type something like <code>ironworks-fitness</code>. Your address becomes <code>ironworks-fitness.netlify.app</code>. Use this address from now on.</li></ol></div>
 
-<div class="step"><h2><span>7</span>Add the app to your phone</h2><p><b>iPhone:</b> open your site's <code>/app.html</code> in Safari, tap Share, then Add to Home Screen.<br><b>Android:</b> open it in Chrome, tap the menu, then Install app.</p></div>
+<div class="step" id="s5"><h2><span>5</span>Run the setup wizard</h2>
+<p>Add <code>/setup.html</code> to the end of your site address. Example: <code>ironworks-fitness.netlify.app/setup.html</code>. The wizard has eight steps and a progress bar. Every optional step has a <b>Skip</b> button and you can return later.</p>
+<ol>
+<li><b>Owner login.</b> Paste your license key, type your gym name, your email, and a password of at least 10 characters. Save the password in a password manager. This account controls everything.</li>
+<li><b>How clients find you.</b> Pick <b>Full website</b> if this install is your whole website. Pick <b>Add to my existing site</b> if you want to keep Squarespace, Wix or WordPress and add booking to it (then type your existing website address). Choose your type of business and check the timezone.</li>
+<li><b>Make it yours.</b> Upload your logo, pick colors and a font, and edit the home page headline. This also becomes the icon on clients' phones. Click <b>Save and continue</b>.</li>
+<li><b>Your shop.</b> Turn items on or off and set your own prices for credit packs. You can change these any time.</li>
+<li><b>Your own web address</b> (optional). See <a href="#domain">the domain section</a>. Skip for now if you want.</li>
+<li><b>Connect payments (Stripe).</b> Follow the <a href="#stripe">detailed Stripe section</a> below.</li>
+<li><b>Email</b> (optional). Follow the <a href="#email">Resend section</a> below.</li>
+<li><b>Share your app.</b> The wizard gives you a ready-made message to text or email your clients so they can install your app.</li></ol>
+<div class="see"><b>You should see:</b> a "You're set up!" screen at the end with buttons for your booking page and dashboard.</div>
+<div class="fix"><b>"Only the first person can create the owner"</b> means someone already finished step 1. Click <b>Sign in</b> and use the email and password you created. <b>"License key not found"</b> usually means a typo. Copy and paste the key instead of typing it.</div></div>
 
-<div class="step"><h2><span>8</span>Put booking on your existing website (plug-in mode)</h2><p>If you picked <b>Add to my existing site</b>, open Admin, <b>Embed on my site</b>, copy the snippet and paste it into a Code block on your page (Squarespace: Add Block, Code. Wix: Embed Code. WordPress: Custom HTML block). The page shows an install check once it works.</p></div>
+<h2 class="big" id="stripe">Connect Stripe, step by step</h2>
+<div class="step"><h2>A. Create your Stripe account</h2>
+<ol><li>Go to <a href="https://dashboard.stripe.com/register" target="_blank" rel="noopener">dashboard.stripe.com/register</a>. Enter your email, name and a password, then click <b>Create account</b>. Verify your email if Stripe asks.</li><li>You can look around and test right away. Stripe will not let you take <b>real</b> payments until you finish activation (part D below).</li></ol>
+<p class="note">Already have Stripe for another business? You can use it. Stripe lets you switch between accounts from the name at the top left of the dashboard.</p></div>
+
+<div class="step"><h2>B. Practice first with test keys (recommended)</h2>
+<p>Stripe has a safe practice mode where no real money moves. Everything you set up in practice mode works the same, and you swap in real keys at the end.</p>
+<ol><li>In the Stripe dashboard, look for a switch labeled <b>Test mode</b> or <b>Sandbox</b>. It is in the top bar or under your account name at the top left. Turn it on. An orange or dark banner appears saying you are testing.</li><li>In the left menu click <b>Developers</b>, then <b>API keys</b>. (If you do not see Developers, click <b>More</b> or look at the very bottom of the screen for a <b>Developers</b> tab.)</li><li>You will see two keys:
+<ul><li><b>Publishable key</b> starts with <code>pk_test_</code>. This one is safe to show.</li><li><b>Secret key</b> starts with <code>sk_test_</code>. Click <b>Reveal test key</b> if it is hidden.</li></ul></li><li>Click each key to copy it. Paste them into your notes file, clearly labeled.</li><li>Go back to your setup wizard (step 6 of 8), paste the publishable key into the first box and the secret key into the second, then click <b>Connect Stripe</b>.</li></ol>
+<div class="see"><b>You should see:</b> "Connected (test mode). The payment notifications are set up automatically." You do not have to create a webhook yourself. The wizard does it for you.</div>
+<div class="fix"><b>"Invalid key":</b> check that you copied the whole key with no spaces at the start or end, and that the secret box has a key beginning with <code>sk_</code> (not <code>pk_</code>). Publishable and secret keys must both be from the same mode (both test or both live).</div></div>
+
+<div class="step"><h2>C. Test a purchase</h2>
+<ol><li>Open your site's shop or booking page in a private or incognito browser window.</li><li>Create a test client account and start buying a credit pack.</li><li>At the card box, use Stripe's test card: number <code>4242 4242 4242 4242</code>, any future expiry date such as <code>12/34</code>, any 3-digit security code such as <code>123</code>, and any ZIP such as <code>90001</code>. Type the number carefully. A wrong digit shows "Your card number is invalid."</li><li>Complete the purchase. The client should see their credits.</li><li>In Stripe (still in test mode), click <b>Payments</b> in the left menu. Your test payment should be listed.</li></ol>
+<div class="see"><b>You should see:</b> the credits appear in the client's account and a test payment in Stripe.</div>
+<div class="fix"><b>Payment worked but no credits?</b> Open your admin area, then <b>System health</b>. It tells you if the payment notification (webhook) is missing and how to fix it. If you changed or rolled your Stripe key after setup, sign in and open <code>/setup.html?redo=stripe</code> to reconnect.</div></div>
+
+<div class="step"><h2>D. Go live with real payments</h2>
+<ol><li>In Stripe, turn <b>Test mode</b> or <b>Sandbox</b> off.</li><li>Stripe shows an <b>Activate your account</b> button or banner. Click it and answer the questions: business type, your legal name or business name, address, date of birth, a short description of what you sell ("personal training and fitness classes"), and the last 4 digits of your SSN or your EIN. Stripe needs this to follow banking laws. It is the same information any payment processor asks for.</li><li>Add the <b>bank account</b> where you want payouts to go. Stripe sends your earnings there, usually in about two business days.</li><li>Once Stripe says your account is active, go to <b>Developers</b>, then <b>API keys</b> (test mode off). Copy the live <b>Publishable key</b> (<code>pk_live_...</code>).</li><li>Click <b>Reveal live key</b> and copy the <b>Secret key</b> (<code>sk_live_...</code>). Stripe may show a live secret key only once. Copy it right away into your password manager. If you miss it, use the <b>...</b> menu next to the key and choose <b>Roll key</b> to make a new one.</li><li>Sign in to your admin area, then open <code>your-address/setup.html?redo=stripe</code> (or open <code>/setup.html</code> and click <b>Update Stripe keys</b>). Paste the live keys and click <b>Connect Stripe</b>. Your clients, classes and settings are not affected.</li><li>Make one small real purchase with your own card to confirm everything works, then refund it from the Stripe <b>Payments</b> page.</li></ol>
+<div class="see"><b>You should see:</b> "Connected (live mode)." and your first real payment in Stripe.</div>
+<div class="warn"><b>Never share your secret key.</b> Anyone who has it can move money in your Stripe account. If you think it leaked, roll it immediately (Developers, API keys, ... menu, Roll key) and reconnect in your setup wizard.</div></div>
+
+<h2 class="big" id="email">Connect email with Resend (optional, 10 minutes)</h2>
+<div class="step"><p>Without email, bookings still work, but clients will not get confirmations, reminders or receipts. Resend is free for small gyms.</p>
+<h3>A. Get an API key</h3>
+<ol><li>Go to <a href="https://resend.com/signup" target="_blank" rel="noopener">resend.com/signup</a>, create an account and verify your email.</li><li>In the left menu click <b>API Keys</b>, then <b>Create API Key</b>.</li><li>Name it something like <code>my gym app</code>. For permission choose <b>Sending access</b>. Click <b>Add</b>.</li><li>Click <b>Copy</b>. Resend shows this key (it starts with <code>re_</code>) only once, so paste it into your notes file right away.</li><li>In the setup wizard (step 7), paste it into <b>Resend API key</b>. Optionally type a sender name such as <code>Iron Works Fitness &lt;hello@yourgym.com&gt;</code>. Click <b>Save and continue</b>.</li></ol>
+<h3>B. Send from your own address (recommended)</h3>
+<p>Until you do this, Resend can only send test emails. To email your real clients you must prove you own your domain:</p>
+<ol><li>Next screen in the wizard (7b), type your domain, for example <code>yourgym.com</code>. The wizard shows a list of DNS records to add (usually 3 to 4 lines, each with a <b>Type</b>, <b>Name</b> and <b>Value</b>).</li><li>Open the website where you bought your domain (GoDaddy, Namecheap, Squarespace Domains, Google Domains/Squarespace, Cloudflare and so on) and find <b>DNS settings</b> or <b>Manage DNS</b>.</li><li>Add each record exactly as shown. Copy and paste the Name and Value. If your provider adds your domain to the end of the Name automatically, remove the repeated part.</li><li>Return to the wizard and click <b>Verify</b>. This can take a few minutes, sometimes up to a few hours.</li></ol>
+<div class="see"><b>You should see:</b> a green verified message. Clients now get emails from your own address.</div>
+<div class="fix"><b>Not verifying?</b> Double-check for typos, extra spaces, or a doubled domain name in the Name field. Wait 30 minutes and try again. Your emails go to spam if you skip this step, so it is worth finishing.</div></div>
+
+<h2 class="big" id="domain">Use your own web address (optional)</h2>
+<div class="step"><p>Instead of <code>ironworks-fitness.netlify.app</code> you can use an address like <code>book.yourgym.com</code>. We recommend a <b>subdomain</b> like <code>book.</code> because it leaves your current website untouched.</p>
+<ol><li>In the setup wizard (step 5) or admin <b>Your domain</b> page, type the address you want, for example <code>book.yourgym.com</code>.</li><li>Open your domain provider's <b>DNS settings</b> and add one record: <b>Type</b> <code>CNAME</code>, <b>Name</b> (also called Host) <code>book</code>, <b>Value</b> (also called Target or Points to) your Netlify address such as <code>ironworks-fitness.netlify.app</code>. Save.</li><li>Back in the wizard click <b>Check connection</b>. DNS can take from a few minutes to a few hours. If it says not yet, wait and click again.</li><li>When it connects, Netlify turns on the secure padlock (HTTPS) automatically within a few minutes.</li></ol>
+<div class="see"><b>You should see:</b> your site opening at your own address with a padlock in the browser.</div>
+<div class="fix"><b>Using a root address like <code>yourgym.com</code> (no <code>book.</code>)?</b> Only do that if this install is replacing your whole website. The wizard shows the exact records. If your provider does not allow a CNAME on the root, use Netlify's own DNS (Netlify, Domains) as the wizard explains.</div></div>
+
+<h2 class="big" id="phone">Put the app on a phone</h2>
+<div class="step"><ol><li><b>iPhone:</b> open <code>your-address/app.html</code> in <b>Safari</b> (not Chrome). Tap the <b>Share</b> button (square with an arrow), scroll, tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li><b>Android:</b> open the same address in <b>Chrome</b>, tap the three-dot menu, then <b>Install app</b> (or <b>Add to Home screen</b>).</li></ol>
+<p class="note">Send clients the invite message from the last wizard step so they can do the same. Test it on your own phone first.</p></div>
+
+<h2 class="big" id="plugin">Add booking to your existing website</h2>
+<div class="step"><p>Only if you chose <b>Add to my existing site</b>.</p>
+<ol><li>In your admin area open <b>Embed on my site</b> and click <b>Copy snippet</b>.</li><li><b>Squarespace:</b> edit the page, click <b>+</b> (Add Block), choose <b>Code</b>, paste, make sure <b>Display Source Code</b> is off, and Save. Widen the block to full width.</li><li><b>Wix:</b> click <b>Add</b>, <b>Embed Code</b>, <b>Embed HTML</b>, choose <b>Code</b>, paste and click <b>Update</b>.</li><li><b>WordPress:</b> edit the page, click <b>+</b>, add a <b>Custom HTML</b> block and paste.</li><li>Publish the page. Come back to <b>Embed on my site</b>. It shows an install check once it detects your page.</li></ol>
+<div class="fix"><b>Blank area or a "not allowed" message?</b> Your existing website address in the wizard must match exactly, including <code>https://</code> and <code>www.</code> if you use it. If it is wrong, reply to your license email and we will help you change it.</div></div>
+
+<h2 class="big" id="golive">Go live checklist</h2>
+<div class="step"><ul>
+<li>Load the demo data (admin, <b>System health</b>, <b>Load demo data</b>) to see how everything looks, then <b>Remove demo data</b> when you are ready for real clients.</li>
+<li>Add your trainers and class times under <b>Online booking</b>.</li>
+<li>Stripe is connected in <b>live</b> mode and you made one real test purchase.</li>
+<li>Email is connected and your domain shows as verified.</li>
+<li>Edit your <b>Terms</b> and <b>Privacy</b> pages for your business and state. The included pages are templates, not legal advice.</li>
+<li>Open <b>System health</b> and clear anything that is not green.</li>
+<li>Send your clients the invite message.</li></ul></div>
+
+<h2 class="big" id="trouble">Troubleshooting</h2>
+<div class="step"><table><tr><th>Problem</th><th>What to do</th></tr>
+<tr><td>Netlify says "Deploy failed"</td><td>Click <b>Retry deploy</b>. If it fails again, copy the last lines of the deploy log into the AI helper or send them to us.</td></tr>
+<tr><td>Site address shows "Page not found"</td><td>Wait for the deploy to say <b>Published</b>. Add <code>/setup.html</code> or <code>/app.html</code> to the address. Try a hard refresh (Ctrl+Shift+R, or Cmd+Shift+R on Mac).</td></tr>
+<tr><td>License key rejected</td><td>Paste it instead of typing. Make sure there are no spaces. One key works for one site. Contact us to move it.</td></tr>
+<tr><td>Stripe says invalid key</td><td>Both keys must be from the same mode. The secret key starts with <code>sk_</code>. Re-copy it without spaces.</td></tr>
+<tr><td>"Your card number is invalid" at checkout</td><td>In test mode use exactly <code>4242 4242 4242 4242</code>. In live mode use a real card.</td></tr>
+<tr><td>Payment succeeds but credits do not appear</td><td>Check <b>System health</b> for the webhook status. Reconnect Stripe at <code>/setup.html?redo=stripe</code>.</td></tr>
+<tr><td>Emails not arriving</td><td>Check spam. Make sure the Resend key is saved and your domain is verified. Without a verified domain Resend only sends test emails.</td></tr>
+<tr><td>Custom domain not connecting</td><td>DNS can take up to a few hours. Check for typos and that the record type is CNAME. Remove any older record with the same name.</td></tr>
+<tr><td>Forgot owner password</td><td>There is no self-service reset for the owner login yet, so save your password in a password manager when you create it. If you lose it, reply to your license email and we will help you recover access.</td></tr></table></div>
+
+<h2 class="big" id="ai">AI helper prompt</h2>
+<div class="step"><p>If you get stuck, an AI assistant can walk you through it one step at a time. Open ChatGPT, Claude or Gemini, click the button below to copy the prompt, paste it as your first message, then tell the assistant exactly where you are and what you see on screen. You can paste error messages and describe or screenshot screens.</p>
+<div class="warn"><b>Never paste</b> your Stripe secret key (<code>sk_live_...</code> or <code>sk_test_...</code>), Resend key (<code>re_...</code>), passwords, or your license key into the AI chat. Hide or blur them in screenshots. The prompt below tells the AI to refuse them.</div>
+<pre id="aiPrompt">You are my patient, friendly setup coach. I just bought a white-label gym booking platform and I want to get it installed and working. I am not technical, so please use plain language and never assume I know a term. If you use one, explain it in one sentence.
+
+How the platform works:
+- I get a license key (starts with GYM-) after purchase.
+- I install it by clicking a "Deploy to Netlify" button. This needs a free GitHub account and a free Netlify account. Netlify creates my site at an address like something.netlify.app.
+- Then I open my-site-address/setup.html and run an 8-step setup wizard: (1) owner login with the license key, (2) full website or add to my existing site, (3) logo and colors, (4) shop prices, (5) optional custom domain, (6) connect Stripe with a publishable key (pk_...) and a secret key (sk_...), (7) optional Resend email with an API key (re_...) and optional domain verification with DNS records, (8) a message to invite clients to install the app.
+- Clients add the app to their phone from my-site-address/app.html (Safari on iPhone, Chrome on Android).
+- Stripe test card for practice mode: 4242 4242 4242 4242, any future expiry, any 3-digit CVC, any ZIP.
+
+How I want you to help:
+1. Start by asking me which step I am on and what I see on my screen. Ask only ONE question at a time.
+2. Give me ONE small step at a time, with exact button names to click and where to find them. After each step, ask me to tell you what happened before moving on.
+3. If I describe an error, tell me the most likely cause first, then how to fix it. Ask me to paste the exact wording of the error message.
+4. Remind me to practice in Stripe test mode first, then switch to live keys at the end.
+5. For DNS records (domain or email), tell me exactly what to type in the Type, Name and Value boxes and explain that changes can take up to a few hours.
+6. IMPORTANT: Never ask me to paste or type my Stripe secret key, any API key, my license key, or any password into this chat. If I paste one by accident, tell me to rotate it (Stripe: Developers, API keys, Roll key; Resend: delete and recreate the key) and then carry on.
+7. If something is not covered here or you are not sure, say so and suggest I contact the seller by replying to my license email. Do not guess about money, taxes, or legal matters.
+
+Today I want help with: [TYPE WHAT YOU NEED HERE, for example "I'm at the Netlify step and don't know what to click" or "Stripe says my key is invalid"]</pre>
+<button class="copy" id="copyAi">Copy the prompt</button> <span class="note" id="copyMsg"></span>
+<p class="note">Tip: replace the last line in brackets with what you need, or just send it as is and answer the assistant's first question.</p></div>
 
 <h2 class="big" id="update">Updating to a new version</h2>
 <div class="step"><p>Admin, <b>System health</b> shows <b>Update available</b> when we release improvements. Your data, settings and logins are never touched by an update.</p>
 <ol><li>Open the update email we send (or the link on System health) and download the new version file.</li><li>In Netlify, open your site, go to <b>Deploys</b>, and drag the new folder onto the deploy box. (If you installed through GitHub, upload the new files to your repository instead.)</li><li>Wait for <b>Published</b>, then hard-refresh your site.</li></ol></div>
 
-<h2 class="big">Need help?</h2>
-<div class="step"><p>Reply to your license email and include your site address. Please never send us your Stripe secret key or passwords. We will never ask for them.</p></div>
-</div></body></html>
+<h2 class="big" id="help">Getting help</h2>
+<div class="step"><p>Reply to your license email and include your site address and a screenshot of <b>System health</b> in your admin area. Tell us which step you are on. Please never send us your Stripe secret key, API keys or passwords. We will never ask for them.</p></div>
+</div>
+<script>
+document.getElementById('copyAi').onclick=function(){var t=document.getElementById('aiPrompt').innerText,m=document.getElementById('copyMsg');
+ function ok(){m.textContent='Copied. Paste it into your AI assistant.'}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,function(){fb()})}else fb();
+ function fb(){var r=document.createRange();r.selectNodeContents(document.getElementById('aiPrompt'));var s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand('copy');ok()}catch(e){m.textContent='Select the text above and copy it.'}}};
+</script></body></html>
